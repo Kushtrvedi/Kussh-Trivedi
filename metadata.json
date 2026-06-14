@@ -1,0 +1,6 @@
+{
+  "name": "REYOU Education",
+  "description": "Premium youth financial literacy and young investor academy simulation platform for schools to build analytical thinking, company evaluation, and smart portfolio construction.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

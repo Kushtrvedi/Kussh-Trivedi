@@ -1,0 +1,3471 @@
+import React, { useState, useEffect } from 'react';
+import * as XLSX from 'xlsx';
+import { Team, Student, StudentRole } from '../types';
+import { Sliders, Save, Download, User, Users, Award, Shield, FileText, CheckCircle2, Trash2, Plus, Filter, MessageSquare, GraduationCap, ChevronRight, BarChart3, Presentation, Play, Pause, RotateCcw, BookOpen, AlertTriangle, Search, UploadCloud, Square, CheckSquare } from 'lucide-react';
+import { STUDENT_WORKBOOKS, FACILITATOR_SOPS, COMPANY_FRAMEWORK, COMPETITION_SYSTEM, COMPLETE_FACILITATOR_HANDBOOK, YOUNG_INVESTOR_COMPETITION_RULEBOOK, FOUNDER_OPERATOR_MANUAL } from '../data/deliveryAssets';
+import SimulationInsights from './SimulationInsights';
+import ProjectorView from './ProjectorView';
+
+interface FacilitatorDashboardProps {
+  teams: Team[];
+  activeTeamId: string;
+  onChangeActiveTeam: (id: string) => void;
+  onUpdateTeam: (updatedTeam: Team) => void;
+  onUpdateAllTeams?: (teams: Team[]) => void;
+  sessionStarted: boolean;
+  onStartSession: () => void;
+  onResetSession: () => void;
+  escalationLevel: 'Normal' | 'Urgent' | 'Critical';
+  onChangeEscalationLevel: (level: 'Normal' | 'Urgent' | 'Critical') => void;
+  isLocked: boolean;
+  onToggleLock: () => void;
+}
+
+export interface Observation {
+  id: string;
+  teamId: string;
+  teamName: string;
+  studentId: string;
+  studentName: string;
+  studentRole: StudentRole;
+  activityId: string;
+  category: 'Communication' | 'Decision Quality' | 'Collaboration' | 'Leadership' | 'Reflection';
+  subcategory: string;
+  text: string;
+  timestamp: string;
+}
+
+const CATEGORY_SUBCATEGORIES: Record<string, string[]> = {
+  'Communication': ['Clear Thinking', 'Verbal Confidence', 'Defense Ability'],
+  'Leadership': ['Initiative', 'Ownership', 'Accountability'],
+  'Collaboration': ['Team Support', 'Listening', 'Inclusion'],
+  'Decision Quality': ['Reasoning', 'Logic', 'Risk Evaluation'],
+  'Reflection': ['Self Awareness', 'Learning Agility', 'Adaptability'],
+};
+
+const DEFAULT_OBSERVATIONS: Observation[] = [
+  {
+    id: 'obs-1',
+    teamId: 'team-0',
+    teamName: 'Team Alpha Pioneers',
+    studentId: 'student-0-0',
+    studentName: 'Aarav Mehta',
+    studentRole: 'Team Lead',
+    activityId: 'First Salary Challenge',
+    category: 'Leadership',
+    subcategory: 'Initiative',
+    text: 'Aarav successfully spearheaded the allocation session, balancing the needs of high transport expenses with a strategic 15% allocation into liquid reserves.',
+    timestamp: '2026-06-02 10:15 AM'
+  },
+  {
+    id: 'obs-2',
+    teamId: 'team-1',
+    teamName: 'Team Blue Horizons',
+    studentId: 'student-1-1',
+    studentName: 'Sneha Reddy',
+    studentRole: 'Strategy Lead',
+    category: 'Decision Quality',
+    subcategory: 'Logic',
+    activityId: 'Young Investor Challenge',
+    text: 'Sneha identified the mathematical underpinnings of the KwikHeal logistics capital profile, presenting a clear argument to avoid direct high speculative exposures.',
+    timestamp: '2026-06-02 11:30 AM'
+  },
+  {
+    id: 'obs-3',
+    teamId: 'team-2',
+    teamName: 'Team Crimson Analysts',
+    studentId: 'student-2-5',
+    studentName: 'Tanvi Hegde',
+    studentRole: 'Communication Lead',
+    category: 'Communication',
+    subcategory: 'Defense Ability',
+    activityId: 'Scam Detection Lab',
+    text: 'Tanvi articulated a stellar, comprehensive defense of the team\'s scam reporting mechanism, citing unregistered advisory regulatory SEBI directives on Telegram.',
+    timestamp: '2026-06-02 12:45 PM'
+  },
+  {
+    id: 'obs-4',
+    teamId: 'team-0',
+    teamName: 'Team Alpha Pioneers',
+    studentId: 'student-0-3',
+    studentName: 'Diya Nair',
+    studentRole: 'Reflection Lead',
+    category: 'Reflection',
+    subcategory: 'Adaptability',
+    activityId: 'Life Happens',
+    text: 'Diya led the debrief after the Appendix Emergency event, identifying that the initial low emergency allocation was a significant systemic vulnerability.',
+    timestamp: '2026-06-02 02:10 PM'
+  }
+];
+
+const TIMER_STAGES = [
+  { name: 'Stage 1: Briefing', defaultMin: 5, color: '#C5A059', subtitle: 'Students acquire simulation files and review role rosters.' },
+  { name: 'Stage 2: Team Discussion', defaultMin: 10, color: '#1E3A8A', subtitle: 'Intense micro-debates on salary allocations or investigative red flags.' },
+  { name: 'Stage 3: Decision Lock', defaultMin: 5, color: '#8B5CF6', subtitle: 'Commit ledger sheets and financial stance selections.' },
+  { name: 'Stage 4: Consequence Event', defaultMin: 5, color: '#EF4444', subtitle: 'Sudden crisis shocks or market crashes trigger outcomes.' },
+  { name: 'Stage 5: Defense Round', defaultMin: 10, color: '#F59E0B', subtitle: 'Present evidence-based justifications to the classroom.' },
+  { name: 'Stage 6: Reflection', defaultMin: 5, color: '#10B981', subtitle: 'Submit substantial writeups reflecting on outcomes.' },
+  { name: 'Stage 7: Facilitator Debrief', defaultMin: 5, color: '#4B5563', subtitle: 'Formal review on credit costs, compounding traps, and takeaways.' }
+];
+
+export default function FacilitatorDashboard({
+  teams,
+  activeTeamId,
+  onChangeActiveTeam,
+  onUpdateTeam,
+  onUpdateAllTeams,
+  sessionStarted,
+  onStartSession,
+  onResetSession,
+  escalationLevel,
+  onChangeEscalationLevel,
+  isLocked,
+  onToggleLock
+}: FacilitatorDashboardProps) {
+  const activeTeam = teams.find(t => t.id === activeTeamId) || teams[0];
+  const [showProjector, setShowProjector] = useState(false);
+  
+  // Dashboard Tabs
+  const [activeSubTab, setActiveSubTab] = useState<'console' | 'roster' | 'observations' | 'reports' | 'assets' | 'insights'>('console');
+
+  // Curriculums / Assets Module State
+  const [selectedAssetModule, setSelectedAssetModule] = useState<'workbooks' | 'sops' | 'framework' | 'competition' | 'handbook' | 'manual'>('workbooks');
+
+  // Observations State
+  const [observations, setObservations] = useState<Observation[]>(() => {
+    const saved = localStorage.getItem('reyou_classroom_observations');
+    return saved ? JSON.parse(saved) : DEFAULT_OBSERVATIONS;
+  });
+
+  // Save observations to localStorage
+  useEffect(() => {
+    localStorage.setItem('reyou_classroom_observations', JSON.stringify(observations));
+  }, [observations]);
+
+  // Classroom Timer Engine state
+  const [timerActiveStageIndex, setTimerActiveStageIndex] = useState<number>(() => {
+    const saved = localStorage.getItem('reyou_timer_stage');
+    return saved ? parseInt(saved) : 0;
+  });
+  const [autoAdvance, setAutoAdvance] = useState<boolean>(() => {
+    const saved = localStorage.getItem('reyou_timer_autoadvance');
+    return saved ? saved === 'true' : true;
+  });
+  const [timerExtensionSeconds, setTimerExtensionSeconds] = useState<number>(0);
+  const [timerIsRunning, setTimerIsRunning] = useState<boolean>(() => {
+    const savedRunning = localStorage.getItem('reyou_timer_running');
+    return savedRunning === 'true';
+  });
+  const [timerSecondsLeft, setTimerSecondsLeft] = useState<number>(() => {
+    const savedRunning = localStorage.getItem('reyou_timer_running') === 'true';
+    const expireTsStr = localStorage.getItem('reyou_timer_expire_ts');
+    
+    if (savedRunning && expireTsStr) {
+      const expireTs = parseInt(expireTsStr);
+      const now = Date.now();
+      const diffMs = expireTs - now;
+      if (diffMs > 0) {
+        return Math.round(diffMs / 1000);
+      } else {
+        return 0;
+      }
+    }
+    
+    const savedSecs = localStorage.getItem('reyou_timer_seconds');
+    return savedSecs ? parseInt(savedSecs) : TIMER_STAGES[0].defaultMin * 60;
+  });
+
+  // SOP checklists interactive state
+  const [completedSOPs, setCompletedSOPs] = useState<Record<string, boolean>>(() => {
+    const saved = localStorage.getItem('reyou_completed_sops');
+    return saved ? JSON.parse(saved) : {};
+  });
+
+  // Client-Side APS Roster Import & Management State variables
+  const [rosterPasteValue, setRosterPasteValue] = useState<string>('');
+  const [rosterImportStatus, setRosterImportStatus] = useState<string | null>(null);
+  const [rosterSearchText, setRosterSearchText] = useState<string>('');
+  const [rosterPage, setRosterPage] = useState<number>(1);
+  const [targetStudentsPerTeam, setTargetStudentsPerTeam] = useState<number>(5);
+  const [isDraggingExcel, setIsDraggingExcel] = useState<boolean>(false);
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  const [editStudentName, setEditStudentName] = useState<string>('');
+  const [editStudentEmail, setEditStudentEmail] = useState<string>('');
+  const [editParentEmail, setEditParentEmail] = useState<string>('');
+  const [editStudentClass, setEditStudentClass] = useState<string>('');
+  const [editStudentSection, setEditStudentSection] = useState<string>('');
+
+  const downloadSampleExcel = () => {
+    const wsData = [
+      ["Student Name", "Roll Number", "Student Email", "Parent Email (Optional)", "Class", "Section"],
+      ["Aarav Mehta", "APS001", "aarav@school.edu", "parent.aarav@gmail.com", "Grade 12", "A"],
+      ["Ananya Iyer", "APS002", "ananya@school.edu", "parent.ananya@gmail.com", "Grade 12", "A"],
+      ["Ishaan Sharma", "APS003", "ishaan@school.edu", "parent.ishaan@gmail.com", "Grade 12", "A"],
+      ["Meera Rao", "APS004", "meera@school.edu", "parent.meera@gmail.com", "Grade 12", "A"],
+      ["Kabir Patel", "APS005", "kabir@school.edu", "parent.kabir@gmail.com", "Grade 12", "A"],
+      ["Riya Sen", "APS006", "riya@school.edu", "parent.riya@gmail.com", "Grade 12", "B"],
+      ["Aditya Joshi", "APS007", "aditya@school.edu", "", "Grade 12", "B"],
+      ["Diya Nair", "APS008", "diya@school.edu", "parent.diya@gmail.com", "Grade 12", "B"],
+      ["Aryan Gupta", "APS009", "aryan@school.edu", "", "Grade 12", "B"],
+      ["Sanah Verma", "APS010", "sanah@school.edu", "parent.sanah@gmail.com", "Grade 12", "B"]
+    ];
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    XLSX.utils.book_append_sheet(wb, ws, "APS Roster");
+    XLSX.writeFile(wb, "REYOU_APS_Cohorts_Template.xlsx");
+  };
+
+  const createTeamsAndAllocateDynamic = (studentList: {
+    name: string;
+    rollNumber: string;
+    studentEmail?: string;
+    parentEmail?: string;
+    studentClass?: string;
+    studentSection?: string;
+  }[]) => {
+    const targetSize = targetStudentsPerTeam;
+    const numTeams = Math.max(1, Math.ceil(studentList.length / targetSize));
+    
+    const TEAM_IDENTITIES = [
+      { name: 'Team Alpha', id: 'team-0' },
+      { name: 'Team Beta', id: 'team-1' },
+      { name: 'Team Gamma', id: 'team-2' },
+      { name: 'Team Delta', id: 'team-3' },
+      { name: 'Team Epsilon', id: 'team-4' },
+      { name: 'Team Zeta', id: 'team-5' },
+      { name: 'Team Eta', id: 'team-6' },
+      { name: 'Team Theta', id: 'team-7' },
+      { name: 'Team Iota', id: 'team-8' },
+      { name: 'Team Kappa', id: 'team-9' },
+      { name: 'Team Lambda', id: 'team-10' },
+      { name: 'Team Mu', id: 'team-11' },
+      { name: 'Team Nu', id: 'team-12' },
+      { name: 'Team Xi', id: 'team-13' },
+      { name: 'Team Omicron', id: 'team-14' },
+      { name: 'Team Pi', id: 'team-15' },
+      { name: 'Team Rho', id: 'team-16' },
+      { name: 'Team Sigma', id: 'team-17' },
+      { name: 'Team Tau', id: 'team-18' },
+      { name: 'Team Upsilon', id: 'team-19' },
+      { name: 'Team Phi', id: 'team-20' },
+      { name: 'Team Chi', id: 'team-21' },
+      { name: 'Team Psi', id: 'team-22' },
+      { name: 'Team Omega', id: 'team-23' }
+    ];
+
+    const newTeams: Team[] = [];
+
+    for (let tIdx = 0; tIdx < numTeams; tIdx++) {
+      const teamId = `team-dyn-${tIdx}-${Date.now()}`;
+      const identity = TEAM_IDENTITIES[tIdx % TEAM_IDENTITIES.length];
+      const teamName = tIdx < TEAM_IDENTITIES.length ? identity.name : `Team Sentinel ${tIdx + 1}`;
+      
+      newTeams.push({
+        id: teamId,
+        name: teamName,
+        students: [],
+        currentSimulationId: 'sim-01',
+        allocation: {
+          housing: 15000,
+          food: 10000,
+          transport: 5000,
+          family: 5000,
+          entertainment: 5000,
+          emergency: 5000,
+          savings: 3000,
+          investments: 2000
+        },
+        crisisHandled: false,
+        crisisRefundChoice: null,
+        scamEvaluations: {},
+        wealthAllocation: {
+          emergencyFund: 200000,
+          insurance: 150000,
+          gold: 150000,
+          mutualFunds: 300000,
+          stocks: 200000
+        },
+        businessEvaluations: {},
+        workbook: {
+          sim1: { budgetPlan: '', savingsDecision: '', emergencyDecision: '', rDifficult: '', rSurprised: '', rChange: '' },
+          sim2: { crisisResponse: '', revisedBudget: '', recoveryPlan: '', rOverlooked: '', rAdapt: '' },
+          sim3: { scamEval: '', redFlags: [], riskNotes: '', rIdentify: '', rMiss: '' },
+          sim4: { allocationNotes: '', diversificationAnalysis: '', riskNotes: '', rChoice: '', rWrong: '' },
+          sim5: { companyAnalysisNotes: '', investmentReasoning: '', portfolioDefenseNotes: '', rInvest: '', rAvoid: '', rMatter: '' }
+        }
+      });
+    }
+
+    studentList.forEach((s, sIndex) => {
+      const teamIdx = Math.min(numTeams - 1, Math.floor(sIndex / targetSize));
+      const targetTeam = newTeams[teamIdx];
+      
+      const roles: StudentRole[] = ['Team Lead', 'Strategy Lead', 'Risk Lead', 'Communication Lead', 'Reflection Lead'];
+      const role = roles[targetTeam.students.length % roles.length];
+      
+      const emailName = s.name.toLowerCase().replace(/\s+/g, '');
+      const studentEmail = s.studentEmail || `${emailName}@school.edu`;
+      const parentEmail = s.parentEmail || `parent.${emailName}@gmail.com`;
+      const studentClass = s.studentClass || 'Grade 12';
+      const studentSection = s.studentSection || 'A';
+
+      targetTeam.students.push({
+        id: `student-dyn-${teamIdx}-${targetTeam.students.length}-${Date.now()}-${sIndex}`,
+        name: s.name,
+        rollNumber: s.rollNumber,
+        role: role,
+        studentEmail,
+        parentEmail,
+        studentClass,
+        studentSection,
+        attendanceStatus: 'Present',
+        isLoggedIn: true,
+        participationScore: 80 + Math.floor(Math.random() * 16),
+        confidenceScore: 70 + Math.floor(Math.random() * 20),
+        engagementScore: 75 + Math.floor(Math.random() * 18),
+        decisionsMade: 0,
+        reflections: []
+      });
+    });
+
+    if (onUpdateAllTeams) {
+      onUpdateAllTeams(newTeams);
+      if (newTeams.length > 0) {
+        onChangeActiveTeam(newTeams[0].id);
+      }
+    } else {
+      newTeams.forEach(t => onUpdateTeam(t));
+    }
+
+    setRosterImportStatus(`Successfully onboarded and dynamically balanced ${studentList.length} students across ${numTeams} new teams with 5 core role mappings.`);
+    setTimeout(() => setRosterImportStatus(null), 10005);
+    setRosterPage(1);
+  };
+
+  const handleExcelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      processExcelFile(file);
+    }
+  };
+
+  const processExcelFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][];
+        if (!rows || rows.length <= 1) {
+          alert("The uploaded Excel file has no rows or is empty.");
+          return;
+        }
+
+        const headers = rows[0].map(h => String(h).trim().toLowerCase());
+        let nameIdx = headers.findIndex(h => h.includes('name') || h.includes('student'));
+        let rollIdx = headers.findIndex(h => h.includes('roll') || h.includes('number') || h.includes('id') || h.includes('code'));
+        let emailIdx = headers.findIndex(h => h.includes('student email') || h.includes('student_email') || h.includes('email'));
+        let parentEmailIdx = headers.findIndex(h => h.includes('parent') || h.includes('parent_email') || h.includes('guardian'));
+        let classIdx = headers.findIndex(h => h.includes('class') || h.includes('grade'));
+        let sectionIdx = headers.findIndex(h => h.includes('section'));
+
+        if (nameIdx === -1) nameIdx = 0;
+        if (rollIdx === -1) rollIdx = 1;
+
+        const studentList: {
+          name: string;
+          rollNumber: string;
+          studentEmail?: string;
+          parentEmail?: string;
+          studentClass?: string;
+          studentSection?: string;
+        }[] = [];
+        let rollInc = 1;
+
+        for (let i = 1; i < rows.length; i++) {
+          const row = rows[i];
+          if (!row || row.length === 0) continue;
+          
+          const rawName = row[nameIdx];
+          if (!rawName) continue;
+          
+          const name = String(rawName).trim();
+          if (!name) continue;
+
+          let roll = row[rollIdx] ? String(row[rollIdx]).trim() : '';
+          if (!roll) {
+            roll = `APS${String(rollInc).padStart(3, '0')}`;
+          }
+          rollInc++;
+
+          const studentEmail = emailIdx !== -1 && row[emailIdx] ? String(row[emailIdx]).trim() : undefined;
+          const parentEmail = parentEmailIdx !== -1 && row[parentEmailIdx] ? String(row[parentEmailIdx]).trim() : undefined;
+          const studentClass = classIdx !== -1 && row[classIdx] ? String(row[classIdx]).trim() : undefined;
+          const studentSection = sectionIdx !== -1 && row[sectionIdx] ? String(row[sectionIdx]).trim() : undefined;
+
+          studentList.push({
+            name,
+            rollNumber: roll,
+            studentEmail,
+            parentEmail,
+            studentClass,
+            studentSection
+          });
+        }
+
+        if (studentList.length === 0) {
+          alert("Could not parse any valid student records. Please ensure there is a Name and Roll Number column.");
+          return;
+        }
+
+        createTeamsAndAllocateDynamic(studentList);
+      } catch (err) {
+        console.error("Error processing Excel uploader", err);
+        alert("An error occurred while parsing the Excel file. Please assert Excel formatting matches standard column schemas.");
+      }
+    };
+    reader.readAsBinaryString(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDraggingExcel(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDraggingExcel(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDraggingExcel(false);
+    
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      const ext = file.name.split('.').pop()?.toLowerCase();
+      if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+        processExcelFile(file);
+      } else {
+        alert("Institutional format mismatch: Please drop a compliant Excel (.xlsx, .xls) or CSV file.");
+      }
+    }
+  };
+
+  // Core 50-Student Seed Data representing chronological school grades
+  const APS_MOCK_50_STUDENTS_RAW = [
+    { name: 'Aarav Mehta', rollNumber: 'APS001' },
+    { name: 'Ananya Iyer', rollNumber: 'APS002' },
+    { name: 'Ishaan Sharma', rollNumber: 'APS003' },
+    { name: 'Meera Rao', rollNumber: 'APS004' },
+    { name: 'Kabir Patel', rollNumber: 'APS005' },
+    { name: 'Riya Sen', rollNumber: 'APS006' },
+    { name: 'Aditya Joshi', rollNumber: 'APS007' },
+    { name: 'Diya Nair', rollNumber: 'APS008' },
+    { name: 'Aryan Gupta', rollNumber: 'APS009' },
+    { name: 'Sanah Verma', rollNumber: 'APS010' },
+    { name: 'Vihaan Kulkarni', rollNumber: 'APS011' },
+    { name: 'Sneha Reddy', rollNumber: 'APS012' },
+    { name: 'Dhruv Singhal', rollNumber: 'APS013' },
+    { name: 'Tara Deshpande', rollNumber: 'APS014' },
+    { name: 'Arjun Saxena', rollNumber: 'APS015' },
+    { name: 'Rohan Bhatia', rollNumber: 'APS016' },
+    { name: 'Mira Bannerjee', rollNumber: 'APS017' },
+    { name: 'Siddharth Roy', rollNumber: 'APS018' },
+    { name: 'Zara Zaidi', rollNumber: 'APS019' },
+    { name: 'Nikhil Saxena', rollNumber: 'APS020' },
+    { name: 'Devansh Trivedi', rollNumber: 'APS021' },
+    { name: 'Kriti Menon', rollNumber: 'APS022' },
+    { name: 'Yash Gaikwad', rollNumber: 'APS023' },
+    { name: 'Shreya Ghoshal', rollNumber: 'APS024' },
+    { name: 'Sanjay Nair', rollNumber: 'APS025' },
+    { name: 'Tanvi Hegde', rollNumber: 'APS026' },
+    { name: 'Raghav Goel', rollNumber: 'APS027' },
+    { name: 'Pooja Hegde', rollNumber: 'APS028' },
+    { name: 'Pranav Mishra', rollNumber: 'APS029' },
+    { name: 'Avani Dixit', rollNumber: 'APS030' },
+    { name: 'Vivaan Chandra', rollNumber: 'APS031' },
+    { name: 'Alia Bhattacharya', rollNumber: 'APS032' },
+    { name: 'Karan Johar', rollNumber: 'APS033' },
+    { name: 'Nisha Pillai', rollNumber: 'APS034' },
+    { name: 'Rishabh Shetty', rollNumber: 'APS035' },
+    { name: 'Sia Kapoor', rollNumber: 'APS036' },
+    { name: 'Varun Dhawan', rollNumber: 'APS037' },
+    { name: 'Nehal Jain', rollNumber: 'APS038' },
+    { name: 'Akash Das', rollNumber: 'APS039' },
+    { name: 'Gayatri Iyer', rollNumber: 'APS040' },
+    { name: 'Rudra Pratap', rollNumber: 'APS041' },
+    { name: 'Simran Kaur', rollNumber: 'APS042' },
+    { name: 'Gurpreet Singh', rollNumber: 'APS043' },
+    { name: 'Amrita Pritam', rollNumber: 'APS044' },
+    { name: 'Harsh Vardhan', rollNumber: 'APS045' },
+    { name: 'Jaspreet Kaur', rollNumber: 'APS046' },
+    { name: 'Manpreet Cheema', rollNumber: 'APS047' },
+    { name: 'Navjot Singh', rollNumber: 'APS048' },
+    { name: 'Kiran Bedi', rollNumber: 'APS049' },
+    { name: 'Kuldeep Yadav', rollNumber: 'APS050' }
+  ];
+
+  const APS_MOCK_50_STUDENTS = APS_MOCK_50_STUDENTS_RAW.map(s => {
+    const emailName = s.name.toLowerCase().replace(/\s+/g, '');
+    return {
+      name: s.name,
+      rollNumber: s.rollNumber,
+      studentEmail: `${emailName}@school.edu`,
+      parentEmail: `parent.${emailName}@gmail.com`,
+      studentClass: 'Grade 12',
+      studentSection: 'A'
+    };
+  });
+
+  const chunkAndOnboardStudents = (studentList: {
+    name: string;
+    rollNumber: string;
+    studentEmail?: string;
+    parentEmail?: string;
+    studentClass?: string;
+    studentSection?: string;
+  }[]) => {
+    const numTeams = teams.length;
+    const limitPerTeam = Math.ceil(studentList.length / numTeams);
+    const updatedTeams = teams.map((team, tIdx) => {
+      const teamStudents = studentList.slice(tIdx * limitPerTeam, (tIdx + 1) * limitPerTeam);
+      
+      const mappedStudents = teamStudents.map((s, sIndex) => {
+        const roles: StudentRole[] = ['Team Lead', 'Strategy Lead', 'Risk Lead', 'Communication Lead', 'Reflection Lead'];
+        const role = roles[sIndex % roles.length];
+        const emailName = s.name.toLowerCase().replace(/\s+/g, '');
+        const studentEmail = s.studentEmail || `${emailName}@school.edu`;
+        const parentEmail = s.parentEmail || `parent.${emailName}@gmail.com`;
+        const studentClass = s.studentClass || 'Grade 12';
+        const studentSection = s.studentSection || 'A';
+
+        return {
+          id: `student-${tIdx}-${sIndex}-${Date.now()}`,
+          name: s.name,
+          rollNumber: s.rollNumber,
+          role: role as any,
+          studentEmail,
+          parentEmail,
+          studentClass,
+          studentSection,
+          attendanceStatus: 'Absent' as const,
+          isLoggedIn: false,
+          participationScore: 80 + Math.floor(Math.random() * 16),
+          confidenceScore: 70 + Math.floor(Math.random() * 20),
+          engagementScore: 75 + Math.floor(Math.random() * 18),
+          decisionsMade: 0,
+          reflections: []
+        };
+      });
+      
+      return {
+        ...team,
+        students: mappedStudents
+      };
+    });
+    
+    updatedTeams.forEach(t => onUpdateTeam(t));
+    setRosterImportStatus(`Successfully onboarded & auto-allocated ${studentList.length} candidates. Leadership roles rotated beautifully.`);
+    setTimeout(() => setRosterImportStatus(null), 8000);
+    setRosterPage(1);
+  };
+
+  const handleRawRosterOnboard = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rosterPasteValue.trim()) {
+      alert("Please enter CSV values first, or select 'Batch Onboard' below.");
+      return;
+    }
+    
+    const lines = rosterPasteValue.split('\n');
+    const parsed: { name: string; rollNumber: string }[] = [];
+    let rollInc = 1;
+
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.toLowerCase().startsWith('name\t') || trimmed.toLowerCase().startsWith('name,')) return;
+
+      const parts = trimmed.split(/[\t,]+/);
+      let name = parts[0]?.trim();
+      let roll = parts[1]?.trim();
+
+      if (name) {
+        if (!roll) {
+          roll = `APS${String(rollInc).padStart(3, '0')}`;
+          rollInc++;
+        }
+        parsed.push({ name, rollNumber: roll });
+      }
+    });
+
+    if (parsed.length === 0) {
+      alert("No valid students matched the delimiter parser.");
+      return;
+    }
+
+    createTeamsAndAllocateDynamic(parsed);
+    setRosterPasteValue('');
+  };
+
+  const updateStudentAttribute = (teamId: string, studentId: string, updates: Partial<Student>) => {
+    const parentTeam = teams.find(t => t.id === teamId);
+    if (!parentTeam) return;
+
+    const updatedStudents = parentTeam.students.map(s => {
+      if (s.id === studentId) {
+        return {
+          ...s,
+          ...updates
+        };
+      }
+      return s;
+    });
+
+    onUpdateTeam({
+      ...parentTeam,
+      students: updatedStudents
+    });
+  };
+
+  const transferStudentTeam = (studentId: string, oldTeamId: string, newTeamId: string) => {
+    const oldTeam = teams.find(t => t.id === oldTeamId);
+    const newTeam = teams.find(t => t.id === newTeamId);
+    if (!oldTeam || !newTeam) return;
+
+    const studentToMove = oldTeam.students.find(s => s.id === studentId);
+    if (!studentToMove) return;
+
+    // Remove from old team
+    const updatedOldStudents = oldTeam.students.filter(s => s.id !== studentId);
+    onUpdateTeam({
+      ...oldTeam,
+      students: updatedOldStudents
+    });
+
+    // Append to new team
+    const updatedNewStudents = [...newTeam.students, {
+      ...studentToMove,
+      role: studentToMove.role
+    }];
+    onUpdateTeam({
+      ...newTeam,
+      students: updatedNewStudents
+    });
+  };
+
+  // Save SOP & Timer states
+  useEffect(() => {
+    localStorage.setItem('reyou_completed_sops', JSON.stringify(completedSOPs));
+  }, [completedSOPs]);
+
+  useEffect(() => {
+    localStorage.setItem('reyou_timer_stage', timerActiveStageIndex.toString());
+  }, [timerActiveStageIndex]);
+
+  useEffect(() => {
+    localStorage.setItem('reyou_timer_autoadvance', autoAdvance.toString());
+  }, [autoAdvance]);
+
+  // Catch up loop on mount for offline timer calculations
+  useEffect(() => {
+    const savedRunning = localStorage.getItem('reyou_timer_running') === 'true';
+    if (!savedRunning) return;
+
+    const expireTsStr = localStorage.getItem('reyou_timer_expire_ts');
+    if (!expireTsStr) return;
+
+    const expireTs = parseInt(expireTsStr);
+    const now = Date.now();
+    const diffSec = Math.round((expireTs - now) / 1000);
+
+    if (diffSec < 0) {
+      let currentIdx = timerActiveStageIndex;
+      let remainingSecDebt = Math.abs(diffSec);
+
+      if (autoAdvance) {
+        while (remainingSecDebt > 0 && currentIdx < TIMER_STAGES.length - 1) {
+          currentIdx++;
+          const stageDuration = TIMER_STAGES[currentIdx].defaultMin * 60;
+          if (remainingSecDebt >= stageDuration) {
+            remainingSecDebt -= stageDuration;
+          } else {
+            const remainingInStage = stageDuration - remainingSecDebt;
+            setTimerActiveStageIndex(currentIdx);
+            setTimerSecondsLeft(remainingInStage);
+            setTimerIsRunning(true);
+            localStorage.setItem('reyou_timer_stage', currentIdx.toString());
+            localStorage.setItem('reyou_timer_seconds', remainingInStage.toString());
+            localStorage.setItem('reyou_timer_expire_ts', (Date.now() + remainingInStage * 1000).toString());
+            return;
+          }
+        }
+        setTimerActiveStageIndex(TIMER_STAGES.length - 1);
+        setTimerSecondsLeft(0);
+        setTimerIsRunning(false);
+        localStorage.setItem('reyou_timer_stage', (TIMER_STAGES.length - 1).toString());
+        localStorage.setItem('reyou_timer_seconds', '0');
+        localStorage.setItem('reyou_timer_running', 'false');
+        localStorage.removeItem('reyou_timer_expire_ts');
+      } else {
+        setTimerSecondsLeft(0);
+        setTimerIsRunning(false);
+        localStorage.setItem('reyou_timer_seconds', '0');
+        localStorage.setItem('reyou_timer_running', 'false');
+        localStorage.removeItem('reyou_timer_expire_ts');
+      }
+    }
+  }, []);
+
+  // Timer countdown hook that uses expire timestamp
+  useEffect(() => {
+    let interval: any = null;
+    if (timerIsRunning) {
+      interval = setInterval(() => {
+        const expireTsStr = localStorage.getItem('reyou_timer_expire_ts');
+        if (expireTsStr) {
+          const expireTs = parseInt(expireTsStr);
+          const now = Date.now();
+          const diffSec = Math.round((expireTs - now) / 1000);
+          
+          if (diffSec <= 0) {
+            if (autoAdvance) {
+              if (timerActiveStageIndex < TIMER_STAGES.length - 1) {
+                const nextIdx = timerActiveStageIndex + 1;
+                setTimerActiveStageIndex(nextIdx);
+                const nextDur = TIMER_STAGES[nextIdx].defaultMin * 60;
+                setTimerSecondsLeft(nextDur);
+                setTimerExtensionSeconds(0);
+                
+                const nextExpire = Date.now() + (nextDur * 1000);
+                localStorage.setItem('reyou_timer_expire_ts', nextExpire.toString());
+                localStorage.setItem('reyou_timer_stage', nextIdx.toString());
+                localStorage.setItem('reyou_timer_seconds', nextDur.toString());
+              } else {
+                setTimerIsRunning(false);
+                setTimerSecondsLeft(0);
+                localStorage.setItem('reyou_timer_running', 'false');
+                localStorage.removeItem('reyou_timer_expire_ts');
+                localStorage.setItem('reyou_timer_seconds', '0');
+              }
+            } else {
+              setTimerIsRunning(false);
+              setTimerSecondsLeft(0);
+              localStorage.setItem('reyou_timer_running', 'false');
+              localStorage.removeItem('reyou_timer_expire_ts');
+              localStorage.setItem('reyou_timer_seconds', '0');
+            }
+          } else {
+            setTimerSecondsLeft(diffSec);
+            localStorage.setItem('reyou_timer_seconds', diffSec.toString());
+          }
+        } else {
+          setTimerSecondsLeft(prev => {
+            if (prev <= 1) {
+              if (autoAdvance) {
+                if (timerActiveStageIndex < TIMER_STAGES.length - 1) {
+                  const nextIdx = timerActiveStageIndex + 1;
+                  setTimerActiveStageIndex(nextIdx);
+                  setTimerExtensionSeconds(0);
+                  const nextDur = TIMER_STAGES[nextIdx].defaultMin * 60;
+                  localStorage.setItem('reyou_timer_expire_ts', (Date.now() + nextDur * 1000).toString());
+                  return nextDur;
+                } else {
+                  setTimerIsRunning(false);
+                  localStorage.setItem('reyou_timer_running', 'false');
+                  return 0;
+                }
+              } else {
+                setTimerIsRunning(false);
+                localStorage.setItem('reyou_timer_running', 'false');
+                return 0;
+              }
+            }
+            return prev - 1;
+          });
+        }
+      }, 1000);
+    } else {
+      clearInterval(interval);
+    }
+    return () => clearInterval(interval);
+  }, [timerIsRunning, timerActiveStageIndex, autoAdvance]);
+
+  const startTimer = () => {
+    setTimerIsRunning(true);
+    localStorage.setItem('reyou_timer_running', 'true');
+    localStorage.setItem('reyou_timer_expire_ts', (Date.now() + timerSecondsLeft * 1000).toString());
+  };
+
+  const pauseTimer = () => {
+    setTimerIsRunning(false);
+    localStorage.setItem('reyou_timer_running', 'false');
+    localStorage.removeItem('reyou_timer_expire_ts');
+    localStorage.setItem('reyou_timer_seconds', timerSecondsLeft.toString());
+  };
+
+  const extendTimer = () => {
+    setTimerSecondsLeft(prev => {
+      const next = prev + 120;
+      if (timerIsRunning) {
+        localStorage.setItem('reyou_timer_expire_ts', (Date.now() + next * 1000).toString());
+      }
+      localStorage.setItem('reyou_timer_seconds', next.toString());
+      return next;
+    });
+    setTimerExtensionSeconds(prev => prev + 120);
+  };
+
+  const modifyTimerSeconds = (sec: number) => {
+    setTimerSecondsLeft(prev => {
+      const next = Math.max(0, prev + sec);
+      if (timerIsRunning) {
+        localStorage.setItem('reyou_timer_expire_ts', (Date.now() + next * 1000).toString());
+      }
+      localStorage.setItem('reyou_timer_seconds', next.toString());
+      return next;
+    });
+  };
+
+  const advanceTimerStage = () => {
+    if (timerActiveStageIndex < TIMER_STAGES.length - 1) {
+      const nextIdx = timerActiveStageIndex + 1;
+      setTimerActiveStageIndex(nextIdx);
+      const nextDur = TIMER_STAGES[nextIdx].defaultMin * 60;
+      setTimerSecondsLeft(nextDur);
+      setTimerExtensionSeconds(0);
+      localStorage.setItem('reyou_timer_stage', nextIdx.toString());
+      localStorage.setItem('reyou_timer_seconds', nextDur.toString());
+      if (timerIsRunning) {
+        localStorage.setItem('reyou_timer_expire_ts', (Date.now() + nextDur * 1000).toString());
+      }
+    } else {
+      setTimerIsRunning(false);
+      setTimerSecondsLeft(0);
+      localStorage.setItem('reyou_timer_running', 'false');
+      localStorage.removeItem('reyou_timer_expire_ts');
+      localStorage.setItem('reyou_timer_seconds', '0');
+    }
+  };
+
+  const setSpecificStage = (idx: number) => {
+    setTimerActiveStageIndex(idx);
+    const nextDur = TIMER_STAGES[idx].defaultMin * 60;
+    setTimerSecondsLeft(nextDur);
+    setTimerExtensionSeconds(0);
+    localStorage.setItem('reyou_timer_stage', idx.toString());
+    localStorage.setItem('reyou_timer_seconds', nextDur.toString());
+    if (timerIsRunning) {
+      localStorage.setItem('reyou_timer_expire_ts', (Date.now() + nextDur * 1000).toString());
+    }
+  };
+
+  const formatTimerTime = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const toggleSOPItem = (id: string) => {
+    setCompletedSOPs(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
+
+  // Form State for capturing fresh observations
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(activeTeam.students[0]?.id || '');
+  const [selectedActivity, setSelectedActivity] = useState<string>('First Salary Challenge');
+  const [selectedCategory, setSelectedCategory] = useState<'Communication' | 'Decision Quality' | 'Collaboration' | 'Leadership' | 'Reflection'>('Communication');
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('Clear Thinking');
+  const [observationText, setObservationText] = useState<string>('');
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  // Filters for reviewing observations
+  const [filterTeamId, setFilterTeamId] = useState<string>('all');
+  const [filterCategory, setFilterCategory] = useState<string>('all');
+
+  // Report Generator Selection
+  const [reportType, setReportType] = useState<'student' | 'parent' | 'principal'>('student');
+  const [selectedReportStudentId, setSelectedReportStudentId] = useState<string>(activeTeam.students[0]?.id || '');
+  const [selectedReportTeamId, setSelectedReportTeamId] = useState<string>(activeTeamId);
+
+  // Auto-update subcategory when category changes
+  useEffect(() => {
+    const subs = CATEGORY_SUBCATEGORIES[selectedCategory];
+    if (subs && subs.length > 0) {
+      setSelectedSubcategory(subs[0]);
+    }
+  }, [selectedCategory]);
+
+  // Auto-update student selection when team changes
+  useEffect(() => {
+    if (activeTeam && activeTeam.students.length > 0) {
+      setSelectedStudentId(activeTeam.students[0].id);
+      setSelectedReportStudentId(activeTeam.students[0].id);
+    }
+  }, [activeTeamId]);
+
+  const activeCohortPercentage = 100;
+  
+  const decisionCompleteness = teams.reduce((acc, t) => {
+    let completed = 0;
+    if (Object.keys(t.scamEvaluations).length > 0) completed++;
+    if (Object.keys(t.businessEvaluations).length > 0) completed++;
+    if (t.allocation.emergency > 0) completed++;
+    return acc + completed;
+  }, 0);
+
+  const handleAddObservation = () => {
+    if (!observationText.trim()) {
+      setValidationError('Observation narrative requires objective descriptive evidence.');
+      setTimeout(() => setValidationError(null), 4000);
+      return;
+    }
+
+    setValidationError(null);
+    const targetStudent = activeTeam.students.find(s => s.id === selectedStudentId);
+    if (!targetStudent) return;
+
+    const newObs: Observation = {
+      id: `obs-${Date.now()}`,
+      teamId: activeTeamId,
+      teamName: activeTeam.name,
+      studentId: selectedStudentId,
+      studentName: targetStudent.name,
+      studentRole: targetStudent.role,
+      activityId: selectedActivity,
+      category: selectedCategory,
+      subcategory: selectedSubcategory,
+      text: observationText,
+      timestamp: new Date().toLocaleString()
+    };
+
+    setObservations(prev => [newObs, ...prev]);
+    setObservationText('');
+    setSuccessMsg('Observation captured live without session interruption.');
+    setTimeout(() => setSuccessMsg(null), 3000);
+
+    // Boost specific student scores depending on the qualitative competency category
+    const updatedStudents = activeTeam.students.map(s => {
+      if (s.id === selectedStudentId) {
+        let pBoost = 0;
+        let cBoost = 0;
+        let eBoost = 0;
+
+        switch (selectedCategory) {
+          case 'Communication':
+            pBoost = 8;
+            break;
+          case 'Decision Quality':
+            cBoost = 8;
+            break;
+          case 'Collaboration':
+            eBoost = 8;
+            break;
+          case 'Leadership':
+            pBoost = 6;
+            cBoost = 6;
+            break;
+          case 'Reflection':
+            eBoost = 5;
+            cBoost = 5;
+            break;
+          default:
+            pBoost = 4;
+        }
+
+        // Attach a dynamic reflection block as well so it attaches to candidate logs
+        const newReflection = {
+          simulationId: selectedActivity,
+          question: `Facilitator Assessment on ${selectedSubcategory}`,
+          answer: observationText,
+          timestamp: new Date().toLocaleString()
+        };
+
+        return {
+          ...s,
+          participationScore: Math.min(100, s.participationScore + pBoost),
+          confidenceScore: Math.min(100, s.confidenceScore + cBoost),
+          engagementScore: Math.min(100, s.engagementScore + eBoost),
+          decisionsMade: s.decisionsMade + 1,
+          reflections: [...(s.reflections || []), newReflection]
+        };
+      }
+      return s;
+    });
+
+    onUpdateTeam({
+      ...activeTeam,
+      students: updatedStudents
+    });
+  };
+
+  const handleDeleteObservation = (id: string) => {
+    // Elegant soft state deletion without blocking alert modal to preserve premium sandboxed UX
+    setObservations(prev => prev.filter(o => o.id !== id));
+    setSuccessMsg('Observation archive updated.');
+    setTimeout(() => setSuccessMsg(null), 2000);
+  };
+
+  const adjustAllScores = (factor: 'up' | 'down') => {
+    const updatedCohort = activeTeam.students.map((student) => {
+      const adjustment = factor === 'up' ? 5 : -5;
+      return {
+        ...student,
+        participationScore: Math.min(100, Math.max(10, student.participationScore + adjustment)),
+        confidenceScore: Math.min(100, Math.max(10, student.confidenceScore + adjustment))
+      };
+    });
+
+    onUpdateTeam({
+      ...activeTeam,
+      students: updatedCohort
+    });
+  };
+
+  // Team recognition metrics (Best Strategic Thinking, Best Risk Awareness, Best Communication, Best Collaboration, Reflection Quality, Resilient, Defense, etc.)
+  const recognitionHighlights = React.useMemo(() => {
+    let strategicTeam = teams[0] || activeTeam;
+    let maxStrategicVal = -1;
+    
+    let riskTeam = teams[0] || activeTeam;
+    let maxRiskScore = -1;
+
+    let communicationTeam = teams[0] || activeTeam;
+    let maxCommScore = -1;
+
+    let collaborationTeam = teams[0] || activeTeam;
+    let maxCollabScore = -1;
+
+    let reflectionTeam = teams[0] || activeTeam;
+    let maxRefLength = -1;
+
+    let resilientTeam = teams[0] || activeTeam;
+    let maxResilienceScore = -1;
+
+    let defenseTeam = teams[0] || activeTeam;
+    let maxDefenseScore = -1;
+
+    let participationTeam = teams[0] || activeTeam;
+    let maxParticipationScore = -1;
+
+    teams.forEach(t => {
+      // Strat val: Mutual funds & Stocks
+      const stratVal = (t.wealthAllocation?.mutualFunds || 0) + (t.wealthAllocation?.stocks || 0);
+      if (stratVal > maxStrategicVal) {
+        maxStrategicVal = stratVal;
+        strategicTeam = t;
+      }
+
+      const investedScams = Object.values(t.scamEvaluations || {}).filter(v => v.chosenAction === 'Invest').length;
+      const riskScore = (t.allocation?.emergency || 0) + (t.wealthAllocation?.emergencyFund || 0) - (investedScams * 150000);
+      if (riskScore > maxRiskScore) {
+        maxRiskScore = riskScore;
+        riskTeam = t;
+      }
+
+      const avgComm = t.students.reduce((acc, s) => acc + s.participationScore, 0) / t.students.length;
+      if (avgComm > maxCommScore) {
+        maxCommScore = avgComm;
+        communicationTeam = t;
+      }
+
+      const avgCollab = t.students.reduce((acc, s) => acc + s.engagementScore, 0) / t.students.length;
+      if (avgCollab > maxCollabScore) {
+        maxCollabScore = avgCollab;
+        collaborationTeam = t;
+      }
+
+      const totalRefLength = t.students.reduce((acc, s) => acc + (s.reflections?.reduce((sum, r) => sum + r.answer.length, 0) || 0), 0);
+      if (totalRefLength > maxRefLength) {
+        maxRefLength = totalRefLength;
+        reflectionTeam = t;
+      }
+
+      const resilienceScore = (t.allocation?.emergency || 0) + (t.allocation?.savings || 0);
+      if (resilienceScore > maxResilienceScore) {
+        maxResilienceScore = resilienceScore;
+        resilientTeam = t;
+      }
+
+      const defScore = Object.values(t.businessEvaluations || {}).reduce((acc, b) => acc + b.reasoning.length, 0);
+      if (defScore > maxDefenseScore) {
+        maxDefenseScore = defScore;
+        defenseTeam = t;
+      }
+
+      const avgPart = t.students.reduce((acc, s) => acc + s.participationScore, 0) / t.students.length;
+      if (avgPart > maxParticipationScore) {
+        maxParticipationScore = avgPart;
+        participationTeam = t;
+      }
+    });
+
+    return {
+      bestStrategic: { team: strategicTeam, label: 'Best Strategic Thinking', criteria: 'Highest diversified wealth structures' },
+      bestRisk: { team: riskTeam, label: 'Best Risk Awareness', criteria: 'Impenetrable buffers with high fraud resistance' },
+      bestComm: { team: communicationTeam, label: 'Best Communication', criteria: 'Maximum oral defense scores during boardroom locks' },
+      bestCollab: { team: collaborationTeam, label: 'Best Collaboration', criteria: 'Optimally integrated sub-roles and engagement ratios' },
+      bestRef: { team: reflectionTeam, label: 'Best Reflection Quality', criteria: 'Substantial structural awareness entries logged' },
+      resilient: { team: resilientTeam, label: 'Most Resilient Team', criteria: 'Cleanest buffer containment under emergency trauma' },
+      defense: { team: defenseTeam, label: 'Strongest Decision Defense', criteria: 'Pristine metric-backed documentation defenses' },
+      highestPart: { team: participationTeam, label: 'Highest Participation', criteria: 'Highest aggregate presence and contribution metrics' }
+    };
+  }, [teams]);
+
+  // Filtered observations for review
+  const filteredObservations = observations.filter(obs => {
+    const matchesTeam = filterTeamId === 'all' || obs.teamId === filterTeamId;
+    const matchesCat = filterCategory === 'all' || obs.category === filterCategory;
+    return matchesTeam && matchesCat;
+  });
+
+  // Calculate dynamic report statistics or cards
+  const reportStudent = teams.flatMap(t => t.students).find(s => s.id === selectedReportStudentId) || activeTeam.students[0];
+  const reportTeam = teams.find(t => t.students.some(s => s.id === reportStudent?.id)) || activeTeam;
+  const studentObservations = observations.filter(o => o.studentId === reportStudent?.id);
+  const teamObservations = observations.filter(o => o.teamId === reportTeam.id);
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-12 animate-fade-in text-[#1A1A1A]" id="facilitator-panel-container">
+      
+      {/* Simulation Master Header Status Board */}
+      <div className="border-b border-[#E5E5E0] pb-6 mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <span className="text-[10px] font-mono uppercase font-bold tracking-widest text-[#A58039]">Institutional Faculty Access</span>
+          <h1 className="font-serif text-3xl font-bold tracking-tight text-[#1A1A1A] mt-1">Facilitator Intelligence Suite</h1>
+          <p className="text-xs text-gray-500 mt-1">Record real-time behavioral insights, overwrite session variables, and auto-compile OECD growth documents.</p>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {['console', 'roster', 'observations', 'reports', 'assets', 'insights'].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveSubTab(tab as any)}
+              className={`px-3 py-1.5 md:px-4 md:py-2 text-[10px] md:text-xs uppercase font-bold tracking-widest border border-[#E5E5E0] cursor-pointer transition-all rounded-none
+                ${activeSubTab === tab 
+                  ? 'bg-[#1A1A1A] text-white border-[#1A1A1A] shadow-xs' 
+                  : 'bg-white text-gray-600 hover:bg-gray-50'
+                }
+              `}
+            >
+              {tab === 'console' && '1. Pilot Command Center'}
+              {tab === 'roster' && '2. APS Student Onboarding'}
+              {tab === 'observations' && '3. Live Observation Notes'}
+              {tab === 'reports' && '4. Growth Report Engine'}
+              {tab === 'assets' && '5. Classroom Delivery Assets'}
+              {tab === 'insights' && '6. Simulation Insights'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Primary Grid: Classroom overview metrics */}
+      <div className="grid md:grid-cols-4 gap-6 mb-10">
+        <div className="bg-white border-l-4 border-[#1A1A1A] p-5 rounded-none shadow-xs border border-y-[#E5E5E0] border-r-[#E5E5E0]">
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-gray-400 block font-mono">Total Cohort Pool</span>
+          <div className="text-2xl font-bold text-[#1A1A1A] font-serif mt-1">50 Candidates</div>
+          <span className="text-[10px] text-gray-400 font-light">5 Simulated Cohorts Linked</span>
+        </div>
+
+        <div className="bg-white border-l-4 border-[#C5A059] p-5 rounded-none shadow-xs border border-y-[#E5E5E0] border-r-[#E5E5E0]">
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-gray-400 block font-mono">Captured Observations</span>
+          <div className="text-2xl font-bold text-[#1A1A1A] font-serif mt-1">{observations.length} Behaviors</div>
+          <span className="text-[10px] text-gray-400 font-light">Continuous qualitative monitoring</span>
+        </div>
+
+        <div className="bg-white border-l-4 border-emerald-600 p-5 rounded-none shadow-xs border border-y-[#E5E5E0] border-r-[#E5E5E0]">
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-gray-400 block font-mono">Participation Density</span>
+          <div className="text-2xl font-bold text-emerald-800 font-serif mt-1">{activeCohortPercentage}%</div>
+          <span className="text-[10px] text-gray-400 font-light">Real-time presence tracking active</span>
+        </div>
+
+        <div className="bg-white border-l-4 border-amber-600 p-5 rounded-none shadow-xs border border-y-[#E5E5E0] border-r-[#E5E5E0]">
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-gray-400 block font-mono">Program Completion</span>
+          <div className="text-2xl font-bold text-[#A58039] font-serif mt-1">{decisionCompleteness} / 15 Locks</div>
+          <span className="text-[10px] text-gray-400 font-light">Active Simulation Progression</span>
+        </div>
+      </div>
+
+      {/* ================= TAB 1: PILOT COMMAND CENTER ================= */}
+      {activeSubTab === 'console' && (
+        <div className="space-y-8 animate-fade-in">
+          
+          {/* THE CLASSROOM TIMER ENGINE ROW */}
+          <div className="bg-white border border-[#E5E5E0] p-6 rounded-none relative">
+            <div className="absolute top-0 left-0 w-1 h-full bg-[#1A1A1A]"></div>
+            <div className="flex flex-col lg:flex-row gap-8 items-stretch justify-between">
+              
+              {/* Left stage information & Pipeline tracker */}
+              <div className="space-y-4 lg:max-w-md flex-1">
+                <div>
+                  <span className="text-[9px] bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 uppercase tracking-wider font-bold">
+                    Classroom Timer Engine
+                  </span>
+                  <h3 className="text-xl font-serif text-[#1A1A1A] font-bold mt-1">
+                    {TIMER_STAGES[timerActiveStageIndex].name}
+                  </h3>
+                  <p className="text-xs text-gray-500 font-light leading-relaxed mt-1">
+                    {TIMER_STAGES[timerActiveStageIndex].subtitle}
+                  </p>
+                </div>
+
+                {/* Segmented Auto-Advancement Control */}
+                <div className="bg-[#F7F7F5] border border-[#E5E5E0] p-3 space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] uppercase font-bold text-gray-700 tracking-wider font-mono">Stage Advancement Strategy:</span>
+                    <span className="text-[9px] font-mono font-bold text-[#A58039] bg-[#FDF9ED] px-1.5 py-0.5 border border-[#EAD8A0]">
+                      {autoAdvance ? 'Auto-Advance' : 'Manual Conf'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setAutoAdvance(true)}
+                      className={`text-[9px] font-mono font-bold py-1.5 transition-all uppercase rounded-none cursor-pointer focus:outline-none border
+                        ${autoAdvance 
+                          ? 'bg-[#1A1A1A] text-white border-[#1A1A1A]' 
+                          : 'bg-white text-gray-400 border-[#E5E5E0] hover:text-gray-700'
+                        }
+                      `}
+                    >
+                      Auto-Advance ON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAutoAdvance(false)}
+                      className={`text-[9px] font-mono font-bold py-1.5 transition-all uppercase rounded-none cursor-pointer focus:outline-none border
+                        ${!autoAdvance 
+                          ? 'bg-[#A58039] text-white border-[#A58039]' 
+                          : 'bg-white text-gray-400 border-[#E5E5E0] hover:text-gray-700'
+                        }
+                      `}
+                    >
+                      Manual Hold
+                    </button>
+                  </div>
+                  <p className="text-[9.5px] text-gray-400 leading-normal font-sans pt-0.5">
+                    {autoAdvance 
+                      ? 'Once the active timer expires, the session will smoothly move to the next sequential stage.' 
+                      : 'Requires explicit administrator confirmation to transition. Timer stops and flashes when complete.'
+                    }
+                  </p>
+                </div>
+              </div>
+
+              {/* Center digital stopwatch readout & offset adjustments */}
+              <div className="flex-1 flex flex-col items-center justify-between p-5 bg-[#F7F7F5] border border-[#E5E5E0] text-center rounded-none relative">
+                <div className="w-full">
+                  <span className="text-[9px] uppercase tracking-widest text-[#8A8A85] block font-mono font-bold font-sans">Session Status & Countdown</span>
+                  
+                  {timerSecondsLeft === 0 && !timerIsRunning && timerActiveStageIndex < TIMER_STAGES.length - 1 ? (
+                    <div className="bg-amber-50 border border-amber-200 text-amber-900 px-3 py-1.5 text-center leading-tight mt-2 animate-pulse rounded-none">
+                      <span className="text-[10px] uppercase font-bold font-mono tracking-wider block text-amber-805">Stage Completed</span>
+                      <span className="text-[9px]">Awaiting manual confirmation to advance to the next stage.</span>
+                    </div>
+                  ) : timerSecondsLeft === 0 && !timerIsRunning && timerActiveStageIndex === TIMER_STAGES.length - 1 ? (
+                    <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 px-3 py-1.5 text-center leading-tight mt-2 rounded-none">
+                      <span className="text-[10px] uppercase font-bold font-mono tracking-wider block">Session Concluded</span>
+                      <span className="text-[9px]">All analytical stages are completed.</span>
+                    </div>
+                  ) : null}
+
+                  <div className="text-4xl font-bold text-gray-950 font-mono tracking-normal mt-2 select-none">
+                    {formatTimerTime(timerSecondsLeft)}
+                  </div>
+                  
+                  {timerExtensionSeconds > 0 && (
+                    <span className="text-[9px] text-emerald-750 font-bold block mt-0.5 font-mono">
+                      (+{formatTimerTime(timerExtensionSeconds)} Extended)
+                    </span>
+                  )}
+                  
+                  {/* Progress bar */}
+                  <div className="w-full bg-gray-200 h-1.5 mt-3 rounded-none overflow-hidden">
+                    <div 
+                      className="h-full transition-all duration-1000"
+                      style={{ 
+                        width: `${timerSecondsLeft === 0 ? 0 : (timerSecondsLeft / (TIMER_STAGES[timerActiveStageIndex].defaultMin * 60 + timerExtensionSeconds)) * 100}%`,
+                        backgroundColor: TIMER_STAGES[timerActiveStageIndex].color
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Direct time manipulation triggers */}
+                <div className="w-full pt-3 mt-3 border-t border-gray-200">
+                  <span className="text-[8px] uppercase font-mono tracking-wider text-gray-400 block mb-1.5">Direct Time Adjustments</span>
+                  <div className="grid grid-cols-4 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => modifyTimerSeconds(-60)}
+                      className="py-1 text-[9px] bg-white border border-[#E5E5E0] text-gray-700 hover:bg-gray-50 uppercase font-bold font-mono rounded-none cursor-pointer focus:outline-none"
+                    >
+                      -1m
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => modifyTimerSeconds(60)}
+                      className="py-1 text-[9px] bg-white border border-[#E5E5E0] text-gray-700 hover:bg-gray-50 uppercase font-bold font-mono rounded-none cursor-pointer focus:outline-none"
+                    >
+                      +1m
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => modifyTimerSeconds(300)}
+                      className="py-1 text-[9px] bg-white border border-[#E5E5E0] text-gray-700 hover:bg-gray-50 uppercase font-bold font-mono rounded-none cursor-pointer focus:outline-none"
+                    >
+                      +5m
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimerSecondsLeft(TIMER_STAGES[timerActiveStageIndex].defaultMin * 60);
+                        setTimerExtensionSeconds(0);
+                      }}
+                      className="py-1 text-[8.5px] bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 uppercase font-bold font-mono rounded-none cursor-pointer focus:outline-none"
+                      title="Reset Stage Time"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right control triggers */}
+              <div className="flex flex-col justify-between gap-3 min-w-[220px] flex-1">
+                <div className="space-y-2">
+                  <span className="text-[9px] uppercase tracking-wider font-extrabold text-gray-400 block font-mono pl-0.5">Session Controls</span>
+                  {timerIsRunning ? (
+                    <button 
+                      type="button"
+                      onClick={pauseTimer}
+                      className="w-full py-2.5 bg-gray-800 text-white hover:bg-gray-900 border-none font-bold uppercase text-[10px] tracking-widest rounded-none cursor-pointer focus:outline-none text-center flex items-center justify-center space-x-2"
+                      id="btn-pause-lab"
+                    >
+                      <Pause className="w-3.5 h-3.5" />
+                      <span>Pause Lab Session</span>
+                    </button>
+                  ) : (
+                    <button 
+                      type="button"
+                      onClick={startTimer}
+                      className="w-full py-2.5 bg-[#C5A059] text-white hover:bg-[#A58039] border-none font-bold uppercase text-[10px] tracking-widest rounded-none cursor-pointer focus:outline-none text-center flex items-center justify-center space-x-2"
+                      id="btn-start-lab"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      <span>Start Lab Session</span>
+                    </button>
+                  )}
+                  
+                  <button 
+                    type="button"
+                    onClick={extendTimer}
+                    className="w-full py-2 border border-[#E5E5E0] text-gray-700 bg-white hover:bg-gray-50 font-bold uppercase text-[9px] tracking-wider rounded-none cursor-pointer focus:outline-none flex items-center justify-center space-x-1"
+                  >
+                    <Plus className="w-3 h-3 text-[#C5A059]" />
+                    <span>Quick Extend (+2m)</span>
+                  </button>
+
+                  <button 
+                    type="button"
+                    onClick={advanceTimerStage}
+                    disabled={timerActiveStageIndex >= TIMER_STAGES.length - 1}
+                    className={`w-full py-2 bg-transparent border border-gray-900 text-gray-950 font-bold uppercase text-[9px] tracking-wider rounded-none cursor-pointer focus:outline-none flex items-center justify-center space-x-1
+                      ${timerActiveStageIndex >= TIMER_STAGES.length - 1 ? 'opacity-35 cursor-not-allowed' : 'hover:bg-gray-100'}
+                    `}
+                  >
+                    <span>Skip To Next Stage →</span>
+                  </button>
+
+                  <button 
+                    type="button"
+                    onClick={onToggleLock}
+                    className={`w-full py-2 font-bold uppercase text-[9px] tracking-wider rounded-none cursor-pointer focus:outline-none flex items-center justify-center space-x-1.5 border
+                      ${isLocked 
+                        ? 'bg-amber-100 text-[#713F12] border-amber-300 hover:bg-amber-150' 
+                        : 'bg-white text-gray-700 border-[#E5E5E0] hover:bg-gray-50'
+                      }
+                    `}
+                    id="btn-toggle-classroom-lock"
+                  >
+                    <Shield className="w-3.5 h-3.5" />
+                    <span>{isLocked ? '🔒 UNLOCK CLASSROOM' : '🔓 LOCK CLASSROOM'}</span>
+                  </button>
+
+                  <button 
+                    type="button"
+                    onClick={() => setShowProjector(true)}
+                    className="w-full py-2 bg-[#1A1A1A] hover:bg-brand-navy text-white border border-[#C5A059] font-bold uppercase text-[9px] tracking-wider rounded-none cursor-pointer focus:outline-none flex items-center justify-center space-x-1.5"
+                    id="btn-open-projector"
+                  >
+                    <Presentation className="w-3.5 h-3.5 text-[#C5A059]" />
+                    <span>📺 OPEN PROJECTOR MODE</span>
+                  </button>
+                </div>
+
+                <div className="p-2.5 bg-[#FCFCFB] border border-[#E5E5E0] border-l-2 border-l-[#C5A059] text-[9.5px] text-[#A58039] font-light leading-normal">
+                  <strong className="text-[#1A1A1A] font-mono text-[9px] uppercase font-bold block mb-0.5">Tactical Safety Hold:</strong>
+                  Ensure student teams have committed their latest stances inside the ledger before skipping to consequences.
+                </div>
+              </div>
+
+            </div>
+
+            {/* Premium session stage map */}
+            <div className="mt-6 pt-4 border-t border-gray-200">
+              <span className="text-[10px] uppercase tracking-wider font-extrabold text-gray-400 block font-mono mb-2">Sim Stage Timeline & Overrules (Interactive)</span>
+              <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
+                {TIMER_STAGES.map((stg, sIdx) => {
+                  const isCompleted = sIdx < timerActiveStageIndex;
+                  const isActive = sIdx === timerActiveStageIndex;
+                  
+                  let borderClass = 'border-gray-200';
+                  let bgClass = 'bg-white text-gray-500';
+                  
+                  if (isCompleted) {
+                    borderClass = 'border-[#EAD8A0]';
+                    bgClass = 'bg-[#FDF9ED] text-[#A58039]';
+                  } else if (isActive) {
+                    borderClass = 'border-[#1A1A1A]';
+                    bgClass = 'bg-[#1A1A1A] text-white';
+                  }
+                  
+                  return (
+                    <button
+                      key={stg.name}
+                      type="button"
+                      onClick={() => setSpecificStage(sIdx)}
+                      className={`p-2 border rounded-none text-left flex flex-col justify-between transition-all hover:scale-[1.01] hover:shadow-xs cursor-pointer focus:outline-none h-18
+                        ${borderClass} ${bgClass}
+                      `}
+                    >
+                      <div className="flex justify-between items-center w-full">
+                        <span className="text-[8px] font-mono font-bold tracking-widest uppercase opacity-75">STG 0{sIdx + 1}</span>
+                        {isCompleted && <CheckCircle2 className="w-3" />}
+                        {isActive && <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-ping" />}
+                      </div>
+                      <div className="mt-1">
+                        <span className="text-[9.5px] uppercase font-bold leading-none block line-clamp-1">{stg.name.split(': ')[1]}</span>
+                        <span className="text-[7.5px] font-mono tracking-tight block mt-0.5 font-light opacity-80">{stg.defaultMin} mins</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+          </div>
+
+          {/* LOWER SECTION GRID */}
+          <div className="grid lg:grid-cols-3 gap-8">
+            
+            {/* Facilitator Action Console (Left) */}
+          <div className="lg:col-span-1 space-y-6">
+            <div className="bg-white border border-[#E5E5E0] p-6 rounded-none shadow-xs relative">
+              <div className="absolute top-0 left-0 w-1 h-full bg-[#C5A059]"></div>
+              <h4 className="font-serif text-xs uppercase tracking-widest font-bold text-[#1A1A1A] mb-4 border-b border-gray-100 pb-2 flex items-center gap-1.5 pl-2">
+                <Sliders className="w-4 h-4 text-[#C5A059]" /> Session Constants
+              </h4>
+              
+              <div className="space-y-5 pl-2">
+                <div>
+                  <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Target Assessment Team</label>
+                  <select
+                    value={activeTeamId}
+                    onChange={(e) => onChangeActiveTeam(e.target.value)}
+                    className="w-full bg-[#F7F7F5] border border-[#E5E5E0] rounded-none text-xs font-bold px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] cursor-pointer focus:ring-0"
+                  >
+                    {teams.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1.5">Simulation Tension Factor</label>
+                  <div className="flex gap-2">
+                    {['Normal', 'Urgent', 'Critical'].map((level) => (
+                      <button
+                        key={level}
+                        onClick={() => onChangeEscalationLevel(level as any)}
+                        className={`flex-1 py-1.5 px-3 border text-[10px] uppercase font-bold tracking-wider rounded-none cursor-pointer transition-all
+                          ${escalationLevel === level 
+                            ? 'bg-[#1A1A1A] border-[#1A1A1A] text-white shadow-xs' 
+                            : 'bg-[#F7F7F5] border-transparent text-gray-500 hover:bg-gray-200'
+                          }
+                        `}
+                      >
+                        {level}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[9px] text-[#8A8A85] mt-1.5 leading-tight font-light">
+                    Tension level scales simulated consequence prompts, timing loops, and crisis parameters across student logs.
+                  </p>
+                </div>
+
+                <div className="border-t border-gray-100 pt-4 space-y-2">
+                  <label className="text-[9px] uppercase font-bold text-gray-400 block">Classroom Metric Overrides</label>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => adjustAllScores('up')}
+                      className="flex-1 py-2 border border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 font-bold uppercase text-[9px] tracking-wider rounded-none cursor-pointer focus:outline-none"
+                    >
+                      + Boost All (Cohort)
+                    </button>
+                    <button
+                      onClick={() => adjustAllScores('down')}
+                      className="flex-1 py-2 border border-rose-300 text-rose-800 bg-rose-50 hover:bg-rose-100 font-bold uppercase text-[9px] tracking-wider rounded-none cursor-pointer focus:outline-none"
+                    >
+                      - Deduct All (Cohort)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border-t border-gray-100 pt-4">
+                  <button
+                    onClick={onResetSession}
+                    className="w-full py-2.5 border border-rose-900/40 text-rose-800 bg-transparent hover:bg-rose-50 text-[10px] font-bold uppercase tracking-widest rounded-none cursor-pointer focus:outline-none transition-colors border-dashed"
+                  >
+                    Reset Classroom Log Cache
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* INTEGRATED TEAM RECOGNITION PANEL */}
+            <div className="bg-white border border-[#E5E5E0] p-6 rounded-none relative">
+              <div className="absolute top-0 left-0 w-1 h-full bg-amber-600"></div>
+              <h4 className="font-serif text-xs uppercase tracking-widest font-bold text-[#1A1A1A] mb-3 border-b border-gray-100 pb-2 pl-2">
+                🎖️ Auto-Compiled Cohort Awards
+              </h4>
+              <div className="space-y-3.5 pl-2 max-h-[350px] overflow-y-auto pr-1">
+                {Object.entries(recognitionHighlights).map(([key, highlight]: [string, any]) => (
+                  <div key={key} className="text-xs border-b border-gray-100 pb-2.5 last:border-b-0 last:pb-0 font-sans">
+                    <div className="flex justify-between items-center">
+                      <span className="font-serif font-bold text-[#1A1A1A] uppercase tracking-wider text-[10px]">
+                        {highlight.label}
+                      </span>
+                      <span className="text-[8px] bg-[#F7F7F5] border border-[#E5E5E0] text-[#A58039] px-1.5 py-0.5 uppercase tracking-wider font-extrabold font-mono font-mono">
+                        ACCORD
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-gray-700 italic mt-0.5">
+                      Recipient: <strong className="font-extrabold text-[#1A1A1A] leading-normal">{highlight.team.name}</strong>
+                    </div>
+                    <p className="text-[9px] text-gray-400 font-light mt-0.5">{highlight.criteria}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+          </div>
+
+          {/* Aggregate Overview Table of the 5 Cohorts for Facilitators */}
+          <div className="lg:col-span-2 space-y-6">
+            
+            {/* INTERACTIVE SOP CHECKLIST */}
+            <div className="bg-white border border-[#E5E5E0] p-6 rounded-none shadow-xs">
+              <h4 className="font-serif text-sm font-bold text-[#1A1A1A] mb-4 border-b border-[#E5E5E0] pb-2 uppercase tracking-wider">
+                📋 Faculty Operating Standard Procedures (SOP)
+              </h4>
+              
+              <div className="grid md:grid-cols-3 gap-6">
+                
+                {/* Before list */}
+                <div className="space-y-3 font-sans">
+                  <span className="text-[9px] font-mono font-bold text-gray-400 block uppercase tracking-wider border-b border-gray-100 pb-1 font-mono">
+                    1. Before session (Preparatory)
+                  </span>
+                  <div className="space-y-2">
+                    {[
+                      { id: 'b_room', label: 'Classroom standard checks' },
+                      { id: 'b_lab', label: 'Lab rosters online' },
+                      { id: 'b_team', label: 'Rosters split to 5 squads' },
+                      { id: 'b_prm', label: 'Locked Salary ratios' },
+                      { id: 'b_tms', label: 'Tension initialized to normalcy' }
+                    ].map(item => (
+                      <label key={item.id} className="flex items-start gap-2 text-[11px] text-gray-600 font-light cursor-pointer select-none">
+                        <input 
+                          type="checkbox" 
+                          checked={!!completedSOPs[item.id]} 
+                          onChange={() => toggleSOPItem(item.id)}
+                          className="mt-0.5 h-3.5 w-3.5 accent-[#1A1A1A] cursor-pointer"
+                        />
+                        <span className={completedSOPs[item.id] ? "line-through text-gray-300 font-light" : ""}>{item.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* During list */}
+                <div className="space-y-3 font-sans">
+                  <span className="text-[9px] font-mono font-bold text-gray-400 block uppercase tracking-wider border-b border-gray-100 pb-1 font-mono">
+                    2. During Lab (Orchestration)
+                  </span>
+                  <div className="space-y-2">
+                    {[
+                      { id: 'd_gde', label: 'Prompt emergency allocations' },
+                      { id: 'd_brf', label: 'Introduce the salary structure' },
+                      { id: 'd_deb', label: 'Explain the 24% credit trap' },
+                      { id: 'd_evn', label: 'Simulate unexpected appendicitis' },
+                      { id: 'd_obs', label: 'Live log verbal defense metrics' }
+                    ].map(item => (
+                      <label key={item.id} className="flex items-start gap-2 text-[11px] text-gray-600 font-light cursor-pointer select-none">
+                        <input 
+                          type="checkbox" 
+                          checked={!!completedSOPs[item.id]} 
+                          onChange={() => toggleSOPItem(item.id)}
+                          className="mt-0.5 h-3.5 w-3.5 accent-[#1A1A1A] cursor-pointer"
+                        />
+                        <span className={completedSOPs[item.id] ? "line-through text-gray-300 font-light" : ""}>{item.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* After list */}
+                <div className="space-y-3 font-sans">
+                  <span className="text-[9px] font-mono font-bold text-gray-400 block uppercase tracking-wider border-b border-gray-100 pb-1 font-mono">
+                    3. After Action (Evaluation)
+                  </span>
+                  <div className="space-y-2">
+                    {[
+                      { id: 'a_cmp', label: 'Verify 3 simulation locks complete' },
+                      { id: 'a_att', label: 'Run attendance ledger sync' },
+                      { id: 'a_ref', label: 'Audit longest reflections' },
+                      { id: 'a_rep', label: 'Generate Parent Growth summaries' },
+                      { id: 'a_crt', label: 'Sign & dispatch credentials' }
+                    ].map(item => (
+                      <label key={item.id} className="flex items-start gap-2 text-[11px] text-gray-600 font-light cursor-pointer select-none">
+                        <input 
+                          type="checkbox" 
+                          checked={!!completedSOPs[item.id]} 
+                          onChange={() => toggleSOPItem(item.id)}
+                          className="mt-0.5 h-3.5 w-3.5 accent-[#1A1A1A] cursor-pointer"
+                        />
+                        <span className={completedSOPs[item.id] ? "line-through text-gray-300 font-light" : ""}>{item.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#E5E5E0] p-6 rounded-none shadow-xs">
+              <h4 className="font-serif text-sm font-bold text-[#1A1A1A] mb-4 border-b border-[#E5E5E0] pb-2 uppercase tracking-wider">
+                Cross-Cohort Live Overview Grid
+              </h4>
+
+              <div className="overflow-x-auto whitespace-nowrap">
+                <table className="w-full text-left font-sans text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E5E5E0] text-[10px] text-gray-400 uppercase tracking-wider font-bold">
+                      <th className="py-2.5">Team Identity</th>
+                      <th className="py-2.5">Avg Confidence</th>
+                      <th className="py-2.5 font-mono">Salary Reserve</th>
+                      <th className="py-2.5 font-mono">Business Locks</th>
+                      <th className="py-2.5">Sim Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-150 text-gray-600">
+                    {teams.map((t) => {
+                      const avgConf = Math.floor(t.students.reduce((acc, s) => acc + s.confidenceScore, 0) / t.students.length);
+                      const isSalaryLocked = t.allocation.emergency > 0;
+                      const bCount = Object.keys(t.businessEvaluations).length;
+                      return (
+                        <tr key={t.id} className={t.id === activeTeamId ? 'bg-[#F7F7F5] text-brand-navy font-semibold' : ''}>
+                          <td className="py-3 font-semibold text-[#1A1A1A]">{t.name}</td>
+                          <td className="py-3 font-mono">{avgConf}%</td>
+                          <td className="py-3 font-mono text-gray-500">₹{t.allocation.emergency.toLocaleString()}</td>
+                          <td className="py-3 font-mono">{bCount} / 5 Resolved</td>
+                          <td className="py-3">
+                            <span className={`px-2 py-0.5 rounded-none text-[9px] uppercase font-bold border
+                              ${isSalaryLocked ? 'bg-[#F4F9F2] border-[#D1E6CF] text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-800 animate-pulse'}
+                            `}>
+                              {isSalaryLocked ? 'Vesting Complete' : 'Awaiting Allocations'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* INTERACTIVE CLASSROOM GUIDANCE PROMPT CONTROL CENTER */}
+            <div className="bg-[#1A1A1A] text-white p-6 rounded-none border border-brand-navy space-y-4">
+              <div className="flex justify-between items-center border-b border-gray-800 pb-3">
+                <div>
+                  <span className="text-[8px] font-mono uppercase text-[#C5A059] tracking-widest block">COHORT OPERATIVE ASSIST</span>
+                  <h4 className="font-serif text-sm font-bold text-white uppercase tracking-wider">Classroom Live SOP Guidance & Scripting</h4>
+                </div>
+                <span className="px-2 py-0.5 bg-[#C5A059]/20 text-[#EAD8A0] text-[8px] font-mono uppercase tracking-wider">LIVE LAB DEPLOYED</span>
+              </div>
+
+              <p className="text-[11px] text-gray-300 font-light leading-normal">
+                Use the quick selection tabs below to access dynamic guidance briefings, key educational concepts, and exact talking points to lead Grade 12 cohorts in your computer lab sessions:
+              </p>
+
+              {/* Guide steps */}
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-2 pb-2">
+                {[
+                  { id: 'sim_1', label: 'Sim 1: Budget' },
+                  { id: 'sim_2', label: 'Sim 2: Crisis' },
+                  { id: 'sim_3', label: 'Sim 3: Fraud' },
+                  { id: 'sim_4', label: 'Sim 4: Wealth' },
+                  { id: 'sim_5', label: 'Sim 5: Market' }
+                ].map((sTab) => (
+                  <button
+                    key={sTab.id}
+                    type="button"
+                    onClick={() => {
+                      // Manage visible pane dynamically through DOM
+                      ['sim_1', 'sim_2', 'sim_3', 'sim_4', 'sim_5'].forEach(id => {
+                        const pane = document.getElementById(`sop-guide-pane-${id}`);
+                        const btn = document.getElementById(`sop-guide-btn-${id}`);
+                        if (pane) pane.classList.add('hidden');
+                        if (btn) {
+                          btn.classList.remove('bg-[#C5A059]', 'text-black', 'border-[#C5A059]');
+                          btn.classList.add('bg-transparent', 'text-gray-400', 'border-gray-800');
+                        }
+                      });
+                      const el = document.getElementById(`sop-guide-pane-${sTab.id}`);
+                      if (el) el.classList.remove('hidden');
+                      const activeBtn = document.getElementById(`sop-guide-btn-${sTab.id}`);
+                      if (activeBtn) {
+                        activeBtn.classList.remove('bg-transparent', 'text-gray-400', 'border-gray-800');
+                        activeBtn.classList.add('bg-[#C5A059]', 'text-black', 'border-[#C5A059]');
+                      }
+                    }}
+                    id={`sop-guide-btn-${sTab.id}`}
+                    className={`py-2 text-[9px] uppercase font-mono tracking-wider font-extrabold border transition-all cursor-pointer focus:outline-none rounded-none
+                      ${sTab.id === 'sim_1' 
+                        ? 'bg-[#C5A059] text-black border-[#C5A059]' 
+                        : 'bg-transparent text-gray-400 border-gray-800 hover:text-white'
+                      }
+                    `}
+                  >
+                    {sTab.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Guidance content panes */}
+              <div className="bg-[#1A1A1A] text-gray-200 text-xs leading-relaxed space-y-4">
+                
+                {/* Pane 1 */}
+                <div id="sop-guide-pane-sim_1" className="space-y-3 animate-fade-in font-sans">
+                  <div className="bg-[#FFFFFF]/5 p-4 border border-gray-800">
+                    <strong className="text-[#C5A059] block text-[10px] uppercase font-mono tracking-wider mb-1">MEMBER PRESENTATION BRIEFING SCRIPT:</strong>
+                    "Welcome to your first salary event. Your group has graduated and earned a collective ₹55,000 monthly take-home salary. Your first task is to organize this budget. Think about safety buffers before luxury. Every single rupee must be assigned. Unspent amounts will block your workbook progress."
+                  </div>
+                  <div className="grid md:grid-cols-2 gap-4 text-[11px] leading-relaxed text-gray-300">
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">🎯 Learning Target:</strong>
+                      Understand the foundational tension between discretionary spending (entertainment) and capital retention (safety nets).
+                    </div>
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">📋 Lab Action Checklist:</strong>
+                      - Double-check rent requirements (min ₹10k).<br />
+                      - Verify savings split is set to locked status.<br />
+                      - Record reasoning inside the group workbook.
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pane 2 */}
+                <div id="sop-guide-pane-sim_2" className="space-y-3 animate-fade-in font-sans hidden">
+                  <div className="bg-[#FFFFFF]/5 p-4 border border-gray-800">
+                    <strong className="text-[#C5A059] block text-[10px] uppercase font-mono tracking-wider mb-1">HEALTH CRISIS ORCHESTRATION SCRIPT:</strong>
+                    "Look at your terminals. Your lead architect has been diagnosed with acute appendicitis. The clinic copay is ₹15,000. If your Group Emergency buffer is sufficient, the crisis is absorbed. If not, you are structured with a personal loan at 24% annual interest rate. Discuss how high-interest liabilities bleed your future growth."
+                  </div>
+                  <div className="grid md:grid-cols-2 gap-4 text-[11px] leading-relaxed text-gray-300">
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">🎯 Learning Target:</strong>
+                      Evaluate how systemic liabilities interest traps undermine cash flow. Appreciate the necessity of protective hedging.
+                    </div>
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">📋 Lab Action Checklist:</strong>
+                      - Display the compound interest calculator on the board.<br />
+                      - Verify students record their Recovery plan worksheets.<br />
+                      - Prompt Reflection leads to complete the "Ignored Risks" segment.
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pane 3 */}
+                <div id="sop-guide-pane-sim_3" className="space-y-3 animate-fade-in font-sans hidden">
+                  <div className="bg-[#FFFFFF]/5 p-4 border border-gray-800">
+                    <strong className="text-[#C5A059] block text-[10px] uppercase font-mono tracking-wider mb-1">FRAUD AUDITING DIAGNOSTIC SCRIPT:</strong>
+                    "Investors, evaluate these three external pitches. Apply rigorous heuristics. Look at the unregulated Arbitrage Algo claiming 2% daily, the Agritech scheme, and the Telegram 'LuxReself' tasks. Remember: high guaranteed yields without official SEBI registration indicate high risk of pyramid recruitment fraud."
+                  </div>
+                  <div className="grid md:grid-cols-2 gap-4 text-[11px] leading-relaxed text-gray-300">
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">🎯 Learning Target:</strong>
+                      Identify structural indicators of investment fraud (ponzi algorithms, social recruitment pools, and task multipliers).
+                    </div>
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">📋 Lab Action Checklist:</strong>
+                      - Emphasize that "Report" and "Decline" are the only correct actions.<br />
+                      - Instruct groups to write regulatory justifications.<br />
+                      - Check workbook sync logs for red flags.
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pane 4 */}
+                <div id="sop-guide-pane-sim_4" className="space-y-3 animate-fade-in font-sans hidden">
+                  <div className="bg-[#FFFFFF]/5 p-4 border border-gray-800">
+                    <strong className="text-[#C5A059] block text-[10px] uppercase font-mono tracking-wider mb-1">WEALTH MULTI-ASSET ROUTING SCRIPT:</strong>
+                    "Your group now has an investment ledger of ₹10,00,000. Do not speculatively guess direct equities immediately. Split capital between Liquid emergency cash, term life health safety contracts, Sovereign gold physical reserves, index mutual funds, and direct stocks."
+                  </div>
+                  <div className="grid md:grid-cols-2 gap-4 text-[11px] leading-relaxed text-gray-300">
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">🎯 Learning Target:</strong>
+                      Analyze asset allocation and diversification principles. Keep speculativeness in check under regulatory thresholds.
+                    </div>
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">📋 Lab Action Checklist:</strong>
+                      - Point out that over 35% concentration in Single Stocks raises risk audits.<br />
+                      - Highlight Sovereign Gold as a hedge against equity drawdowns.<br />
+                      - Lock allocations only when unspent capital is ₹0.
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pane 5 */}
+                <div id="sop-guide-pane-sim_5" className="space-y-3 animate-fade-in font-sans hidden">
+                  <div className="bg-[#FFFFFF]/5 p-4 border border-gray-800">
+                    <strong className="text-[#C5A059] block text-[10px] uppercase font-mono tracking-wider mb-1">YOUNG INVESTOR TOURNAMENT PROMPT:</strong>
+                    "We are launching the tournament. Open Stage 1. You cannot invest unless your due diligence checklists are certified across all 6 stages (Business Model, Revenue, Margins, Debt Liabilities, Tech Moat, and Outlook). Analyze SolarVeda and EcoGrid. React to Round 3 macro event Shocks before presenting boardroom oral defenses!"
+                  </div>
+                  <div className="grid md:grid-cols-2 gap-4 text-[11px] leading-relaxed text-gray-300">
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">🎯 Learning Target:</strong>
+                      Acquire professional corporate evaluation mechanics. Rebalance assets dynamically against sudden macro Recessions.
+                    </div>
+                    <div>
+                      <strong className="text-white block uppercase font-mono text-[9px] font-bold">📋 Lab Action Checklist:</strong>
+                      - Display the multi-stage due diligence checklist requirements.<br />
+                      - Trigger macro events (e.g. Clean Energy Boom) in sync.<br />
+                      - Evaluate and score oral presentations using the confidential rubric.
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <div className="p-4 bg-[#F7F7F5] border border-[#E5E5E0] text-xs leading-relaxed text-gray-600 space-y-2 font-sans">
+              <div className="font-bold text-[#1A1A1A] uppercase tracking-wider text-[10px]">Tension & Escalation Engine Notes:</div>
+              <p>Under <strong className="text-red-800">Critical</strong> limits, timers decrease by 35% and random crisis scenarios incur extra compound interests up to 28% in personal loans. Always prompt student leaders to allocate safety cash reserves in the first budget folder.</p>
+            </div>
+          </div>
+        </div>
+        </div>
+      )}
+
+      {/* ================= TAB: APS STUDENT ONBOARDING & ROSTER ================= */}
+      {activeSubTab === 'roster' && (
+        <div className="space-y-8 animate-fade-in font-sans">
+          
+          {/* Top Info section & Status Cards */}
+          <div className="grid lg:grid-cols-3 gap-8">
+            
+            {/* Column 1 & 2: Upload, batch import or copy-paste portal */}
+            <div className="lg:col-span-2 space-y-6">
+              <div className="bg-white border border-[#E5E5E0] p-6 rounded-none relative shadow-xs">
+                <div className="absolute top-0 left-0 w-1 h-full bg-[#C5A059]"></div>
+                
+                <h3 className="font-serif text-base font-bold text-[#1A1A1A] uppercase tracking-wider mb-2">
+                  1. Roster Intake & Allocation Portal
+                </h3>
+                <p className="text-xs text-gray-400 font-light leading-relaxed mb-6">
+                  School administrators typically provide excel exports of student names, sections, and roll numbers. Drop your spreadsheet file directly into our system, or paste copyable data to dynamically balance and generate teams.
+                </p>
+
+                {rosterImportStatus && (
+                  <div className="mb-6 p-4 bg-emerald-50 border border-emerald-250 text-emerald-950 text-xs font-semibold rounded-none flex items-start gap-2 shadow-xs">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <span className="block font-bold">ROSTER LOAD SUCCESSFUL</span>
+                      <span className="font-normal text-[11px] text-emerald-850 leading-relaxed">{rosterImportStatus}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* INSTITUTIONAL XLSX FILE UPLOADER & TEAM BUILDER */}
+                <div className="bg-[#FBFBFA] border border-[#C5A059]/40 p-6 rounded-none relative shadow-xs mb-8">
+                  <div className="absolute top-0 right-0 bg-[#C5A059] text-white px-2.5 py-0.5 text-[8px] font-mono tracking-widest uppercase font-extrabold">
+                    EXCEL SYSTEM INTEGRATION
+                  </div>
+                  
+                  <div className="flex flex-col md:flex-row gap-6 justify-between items-stretch">
+                    <div className="space-y-3 flex-1 flex flex-col justify-between">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center space-x-2">
+                          <UploadCloud className="w-5 h-5 text-[#C5A059]" />
+                          <h4 className="font-serif text-sm font-black text-[#1A1A1A] uppercase tracking-wide">
+                            Excel/Spreadsheet Import Module
+                          </h4>
+                        </div>
+                        <p className="text-[11px] text-gray-400 leading-relaxed font-light">
+                          Select a cohort spreadsheet (.xlsx, .xls, .csv). The system parses Student Names and Roll Numbers and automatically constructs balanced team structures matching REYOU's role matrices.
+                        </p>
+                      </div>
+
+                      <div className="pt-2 flex flex-wrap gap-2.5 items-center">
+                        <button
+                          type="button"
+                          onClick={downloadSampleExcel}
+                          className="flex items-center space-x-1.5 px-3 py-1.5 bg-white hover:bg-gray-50 text-[10px] font-mono font-bold tracking-wider text-[#1A1A1A] border border-gray-200 uppercase transition-colors shrink-0 shadow-xs"
+                        >
+                          <Download className="w-3.5 h-3.5 text-[#C5A059]" />
+                          <span>Get Excel Template</span>
+                        </button>
+                        
+                        <div className="flex items-center space-x-2 bg-white px-3 py-1.5 border border-gray-150 rounded-none shrink-0 text-[10px]">
+                          <label className="text-[9.5px] font-mono font-bold uppercase tracking-wider text-gray-500">
+                            Team Size Limit:
+                          </label>
+                          <select
+                            value={targetStudentsPerTeam}
+                            onChange={(e) => setTargetStudentsPerTeam(parseInt(e.target.value))}
+                            className="bg-[#F7F7F5] border border-gray-200 font-mono px-1.5 py-0.5 outline-none font-bold text-gray-700"
+                          >
+                            <option value={5}>5 Candidates</option>
+                            <option value={6}>6 Candidates</option>
+                            <option value={7}>7 Candidates</option>
+                            <option value={8}>8 Candidates</option>
+                            <option value={9}>9 Candidates</option>
+                            <option value={10}>10 Candidates</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Drag and Drop Zone */}
+                    <div className="w-full md:w-64">
+                      <div
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                        className={`h-full border border-dashed rounded-none p-5 text-center transition-all cursor-pointer relative min-h-[110px] flex flex-col justify-center items-center ${
+                          isDraggingExcel
+                            ? 'bg-[#F4EEDF] border-[#1A1A1A] text-[#1A1A1A]'
+                            : 'bg-white border-gray-200 hover:border-[#C5A059] text-gray-400'
+                        }`}
+                      >
+                        <input
+                          type="file"
+                          accept=".xlsx,.xls,.csv"
+                          onChange={handleExcelUpload}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                        <div className="space-y-1.5 flex flex-col items-center justify-center">
+                          <Plus className={`w-6 h-6 ${isDraggingExcel ? 'text-[#1A1A1A] scale-110' : 'text-gray-300'} transition-transform`} />
+                          <div className="text-[11px] font-sans font-semibold text-[#1A1A1A]">
+                            {isDraggingExcel ? 'Release file to parse' : 'Drop Excel or Browse'}
+                          </div>
+                          <p className="text-[9px] text-gray-400 font-light font-mono select-none">
+                            XLSX, XLS, CSV
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <form onSubmit={handleRawRosterOnboard} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="block text-[10px] font-mono tracking-wider text-gray-600 uppercase font-extrabold pb-0.5">
+                      Or Copy & Paste CSV/Raw Tab-Separated Data Text Roster
+                    </label>
+                    <textarea
+                      value={rosterPasteValue}
+                      onChange={(e) => setRosterPasteValue(e.target.value)}
+                      placeholder="Name&#9;Roll No&#13;&#10;Aarav Mehta&#9;APS001&#13;&#10;Ananya Iyer&#9;APS002&#13;&#10;Ishaan Sharma&#9;APS003"
+                      rows={4}
+                      className="w-full text-xs font-mono bg-[#F7F7F5] border border-[#E5E5E0] focus:border-[#C5A059] focus:outline-none p-3 rounded-none placeholder:text-gray-300"
+                    />
+                    <div className="flex justify-between items-center pt-1 flex-wrap gap-2">
+                      <span className="text-[9.5px] text-gray-400 font-light italic">Enter name and roll serial per line. Supports comma and tab-splits.</span>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 bg-[#1A1A1A] hover:bg-[#333] text-white text-[10px] uppercase font-mono tracking-widest font-extrabold cursor-pointer border-none rounded-none shadow-xs transition-colors"
+                      >
+                        ⚡ Parse & Create Interactive Teams
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                <div className="relative my-6 border-b border-gray-100 flex justify-center">
+                  <span className="px-3 bg-white text-[9px] font-mono text-gray-400 uppercase tracking-widest absolute -top-2">OR</span>
+                </div>
+
+                {/* Instant Pilot onboarding */}
+                <div className="bg-[#F7F7F5] border border-gray-150 p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                  <div className="space-y-1">
+                    <span className="text-[8px] bg-[#1A1A1A] text-[#C5A059] px-2 py-0.5 font-mono uppercase font-bold">Standard School Blueprint</span>
+                    <h4 className="font-serif text-xs font-black text-[#1A1A1A] uppercase tracking-wide">APS Pilot Program Cohort Blueprint (Grade 12)</h4>
+                    <p className="text-[11px] text-gray-450 leading-relaxed font-light">Instantly draft 50 Indian students, sequence them into sequential Roll Numbers (APS001-APS050), and allocate them into 10 balanced teams (Team Alpha to Team Kappa) with 5 students each.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => createTeamsAndAllocateDynamic(APS_MOCK_50_STUDENTS)}
+                    className="whitespace-nowrap px-4 py-2.5 bg-white hover:bg-gray-50 text-[#1A1A1A] border border-[#1A1A1A] text-[9.5px] font-mono uppercase tracking-widest font-extrabold cursor-pointer transition-colors shadow-xs"
+                  >
+                    👇 BATCH ONBOARD APS PILOT ROSTER (50 STUDENTS)
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+            {/* Column 3: Metrics Dashboard panel */}
+            <div className="lg:col-span-1 space-y-6">
+              <div className="bg-white border border-[#E5E5E0] p-6 rounded-none relative shadow-xs h-full flex flex-col justify-between">
+                <div className="absolute top-0 left-0 w-1 h-full bg-[#1A1A1A]"></div>
+                
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="font-serif text-base font-bold text-[#1A1A1A] uppercase tracking-wider mb-2">
+                      2. Classroom Onboarding Metrics
+                    </h3>
+                    <p className="text-xs text-gray-450 font-light leading-relaxed">
+                      A real-time overview of attendance checklists, active simulator log-ins, and team-balanced participation depths.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="p-3 bg-[#FBFBFA] border border-gray-100 flex justify-between items-center">
+                      <div className="space-y-0.5">
+                        <span className="text-[8px] font-mono text-gray-400 font-bold uppercase tracking-wider">TOTAL INTAKE COHORT</span>
+                        <div className="text-xl font-serif font-bold text-[#1A1A1A]">
+                          {teams.reduce((acc, t) => acc + t.students.length, 0)} Students
+                        </div>
+                      </div>
+                      <Users className="w-8 h-8 text-gray-300 stroke-1" />
+                    </div>
+
+                    <div className="p-3 bg-emerald-50/50 border border-emerald-100 flex justify-between items-center">
+                      <div className="space-y-0.5">
+                        <span className="text-[8px] font-mono text-emerald-800 font-bold uppercase tracking-wider">ACTIVE / LOGGED-IN PRESENT</span>
+                        <div className="text-xl font-serif font-bold text-emerald-950">
+                          {teams.reduce((acc, t) => acc + t.students.filter(s => s.attendanceStatus === 'Present').length, 0)} Candidates
+                        </div>
+                      </div>
+                      <CheckCircle2 className="w-8 h-8 text-emerald-300 stroke-1" />
+                    </div>
+
+                    <div className="p-3 bg-amber-50/50 border border-amber-100 flex justify-between items-center">
+                      <div className="space-y-0.5">
+                        <span className="text-[8px] font-mono text-amber-800 font-bold uppercase tracking-wider">PENDING / ABSENT LOG-IN</span>
+                        <div className="text-xl font-serif font-bold text-amber-950">
+                          {teams.reduce((acc, t) => acc + t.students.filter(s => s.attendanceStatus === 'Absent').length, 0)} Absent
+                        </div>
+                      </div>
+                      <AlertTriangle className="w-8 h-8 text-amber-300 stroke-1" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-gray-100 pt-4">
+                  <div className="flex items-center gap-1.5 text-xs text-gray-400 italic">
+                    <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                    <span>Lock Status: Interactive, Real-Time Synchronized Snapshots</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+            
+          </div>
+
+          {/* Roster & Playbook management table */}
+          <div className="bg-white border border-[#E5E5E0] p-6 rounded-none relative">
+            <div className="absolute top-0 left-0 w-1 h-full bg-[#C5A059]"></div>
+            
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-gray-100 pb-4 mb-4">
+              <div>
+                <h3 className="font-serif text-sm font-bold text-[#1A1A1A] uppercase tracking-wider">
+                  3. Cohort Engagement & Leadership Assignment Table
+                </h3>
+                <p className="text-[11px] text-gray-400">Total list of students loaded in teams. Facilitators override roles or mark attendance manually to mimic live check-in events.</p>
+              </div>
+
+              {/* Search filter */}
+              <div className="relative w-full md:w-64">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-[32%] pointer-events-none" />
+                <input
+                  type="text"
+                  value={rosterSearchText}
+                  onChange={(e) => {
+                    setRosterSearchText(e.target.value);
+                    setRosterPage(1);
+                  }}
+                  placeholder="Query name, roll, cohort, triggers..."
+                  className="w-full text-xs bg-[#F7F7F5] border border-gray-200 focus:border-[#C5A059] p-2 pl-9 rounded-none focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* List parsing */}
+            {(() => {
+              const allStudents: { student: Student; teamId: string; teamName: string }[] = [];
+              teams.forEach(t => {
+                t.students.forEach(s => {
+                  allStudents.push({
+                    student: s,
+                    teamId: t.id,
+                    teamName: t.name
+                  });
+                });
+              });
+
+              const query = rosterSearchText.trim().toLowerCase();
+              const filteredList = allStudents.filter(item => {
+                if (!query) return true;
+                return (
+                  item.student.name.toLowerCase().includes(query) ||
+                  (item.student.rollNumber || '').toLowerCase().includes(query) ||
+                  item.teamName.toLowerCase().includes(query) ||
+                  item.student.role.toLowerCase().includes(query)
+                );
+              });
+
+              const recordsPerPage = 10;
+              const totalRecords = filteredList.length;
+              const totalPages = Math.max(1, Math.ceil(totalRecords / recordsPerPage));
+              const currentRosterPage = Math.min(rosterPage, totalPages);
+              const startIndex = (currentRosterPage - 1) * recordsPerPage;
+              const paginatedSlice = filteredList.slice(startIndex, startIndex + recordsPerPage);
+
+              return (
+                <div className="space-y-4">
+                  {totalRecords === 0 ? (
+                    <div className="p-8 text-center bg-[#F7F7F5] border border-dashed border-gray-300 text-xs text-gray-400 font-mono">
+                      No matching student record was found in parsed database. Click "Batch Onboard" above or enter raw values.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="bg-[#1A1A1A] text-[#C5A059] font-mono text-[9px] uppercase tracking-wider border-none">
+                              <th className="p-3 border-none font-bold">Roll Code</th>
+                              <th className="p-3 border-none font-bold">Candidate Name</th>
+                              <th className="p-3 border-none font-bold">Cohort Group</th>
+                              <th className="p-3 border-none font-bold">Designated Role / Duty</th>
+                              <th className="p-3 border-none font-bold text-center">Live Check-In</th>
+                              <th className="p-3 border-none font-bold text-center">Score Card (Confidence)</th>
+                              <th className="p-3 border-none font-bold text-right text-[8.5px]">Actions / Team Transfer</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {paginatedSlice.map(item => {
+                              const st = item.student;
+                              return (
+                                <tr key={st.id} className="hover:bg-gray-50/50 transition-colors">
+                                  <td className="p-3 font-mono font-black text-xs text-[#A58039]">
+                                    {st.rollNumber || 'N/A'}
+                                  </td>
+                                  <td className="p-3 font-medium text-[#1A1A1A]">
+                                    {editingStudentId === st.id ? (
+                                      <div className="space-y-1.5 p-2 bg-amber-50/50 border border-amber-200">
+                                        <div>
+                                          <label className="block text-[8px] font-bold text-gray-500 uppercase">Student Name</label>
+                                          <input 
+                                            type="text" 
+                                            value={editStudentName} 
+                                            onChange={(e) => setEditStudentName(e.target.value)} 
+                                            className="w-full text-xs p-1 bg-white border border-gray-300 focus:outline-none"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[8px] font-bold text-gray-500 uppercase">Student Email</label>
+                                          <input 
+                                            type="email" 
+                                            value={editStudentEmail} 
+                                            onChange={(e) => setEditStudentEmail(e.target.value)} 
+                                            className="w-full text-xs p-1 bg-white border border-gray-300 focus:outline-none"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[8px] font-bold text-gray-500 uppercase">Parent Email (Optional)</label>
+                                          <input 
+                                            type="email" 
+                                            value={editParentEmail} 
+                                            onChange={(e) => setEditParentEmail(e.target.value)} 
+                                            className="w-full text-xs p-1 bg-white border border-gray-300 focus:outline-none"
+                                          />
+                                        </div>
+                                        <div className="flex gap-2">
+                                          <div className="w-1/2">
+                                            <label className="block text-[8px] font-bold text-gray-500 uppercase">Class</label>
+                                            <input 
+                                              type="text" 
+                                              value={editStudentClass} 
+                                              onChange={(e) => setEditStudentClass(e.target.value)} 
+                                              className="w-full text-xs p-1 bg-white border border-gray-300 focus:outline-none"
+                                            />
+                                          </div>
+                                          <div className="w-1/2">
+                                            <label className="block text-[8px] font-bold text-gray-500 uppercase">Section</label>
+                                            <input 
+                                              type="text" 
+                                              value={editStudentSection} 
+                                              onChange={(e) => setEditStudentSection(e.target.value)} 
+                                              className="w-full text-xs p-1 bg-white border border-gray-300 focus:outline-none"
+                                            />
+                                          </div>
+                                        </div>
+                                        <div className="flex justify-end gap-1.5 pt-1">
+                                          <button 
+                                            type="button" 
+                                            onClick={() => setEditingStudentId(null)}
+                                            className="p-1 px-2.5 bg-gray-200 text-gray-700 text-[9px] font-mono hover:bg-gray-300 uppercase cursor-pointer"
+                                          >
+                                            Cancel
+                                          </button>
+                                          <button 
+                                            type="button" 
+                                            onClick={() => {
+                                              updateStudentAttribute(item.teamId, st.id, {
+                                                name: editStudentName,
+                                                studentEmail: editStudentEmail,
+                                                parentEmail: editParentEmail,
+                                                studentClass: editStudentClass,
+                                                studentSection: editStudentSection
+                                              });
+                                              setEditingStudentId(null);
+                                            }}
+                                            className="p-1 px-2.5 bg-[#1A1A1A] text-[#C5A059] text-[9px] font-mono hover:bg-black uppercase cursor-pointer"
+                                          >
+                                            Save
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div>
+                                        <div className="font-bold flex items-center gap-1.5 text-xs text-gray-900">
+                                          {st.name}
+                                          <button 
+                                            type="button"
+                                            onClick={() => {
+                                              setEditingStudentId(st.id);
+                                              setEditStudentName(st.name);
+                                              setEditStudentEmail(st.studentEmail || `${st.name.toLowerCase().replace(/\s+/g, '')}@school.edu`);
+                                              setEditParentEmail(st.parentEmail || `parent.${st.name.toLowerCase().replace(/\s+/g, '')}@gmail.com`);
+                                              setEditStudentClass(st.studentClass || 'Grade 12');
+                                              setEditStudentSection(st.studentSection || 'A');
+                                            }}
+                                            className="text-[9px] uppercase font-mono tracking-wider text-amber-700 hover:text-amber-950 px-1 border border-amber-250 bg-amber-50/30 rounded-none cursor-pointer"
+                                          >
+                                            Edit Details
+                                          </button>
+                                        </div>
+                                        <div className="text-[10px] text-gray-500 font-mono flex flex-wrap gap-x-2 gap-y-0.5 mt-1 leading-normal">
+                                          <span>📧 {st.studentEmail || `${st.name.toLowerCase().replace(/\s+/g, '')}@school.edu`}</span>
+                                          {(st.parentEmail || `parent.${st.name.toLowerCase().replace(/\s+/g, '')}@gmail.com`) && (
+                                            <span className="text-gray-400">| 👨‍💼 {st.parentEmail || `parent.${st.name.toLowerCase().replace(/\s+/g, '')}@gmail.com`}</span>
+                                          )}
+                                          <span className="text-emerald-800 font-semibold bg-emerald-50 px-1">🏫 {st.studentClass || 'Grade 12'}-{st.studentSection || 'A'}</span>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="p-3 font-serif italic text-xs text-brand-navy">
+                                    {item.teamName}
+                                  </td>
+                                  <td className="p-3 font-semibold">
+                                    <select
+                                      value={st.role}
+                                      onChange={(e) => {
+                                        updateStudentAttribute(item.teamId, st.id, { role: e.target.value as any });
+                                      }}
+                                      className="text-xs bg-[#F7F7F5] border border-gray-200 cursor-pointer p-1 focus:outline-none uppercase font-mono tracking-wide text-gray-700"
+                                    >
+                                      {['Team Lead', 'Strategy Lead', 'Risk Lead', 'Communication Lead', 'Reflection Lead'].map(roleOpt => (
+                                        <option key={roleOpt} value={roleOpt}>{roleOpt}</option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                  <td className="p-3 text-center">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const newStatus = st.attendanceStatus === 'Present' ? 'Absent' : 'Present';
+                                        updateStudentAttribute(item.teamId, st.id, { 
+                                          attendanceStatus: newStatus,
+                                          isLoggedIn: newStatus === 'Present'
+                                        });
+                                      }}
+                                      className="cursor-pointer inline-flex items-center justify-center p-1 text-gray-400 hover:text-[#C5A059] border-none bg-transparent"
+                                    >
+                                      {st.attendanceStatus === 'Present' ? (
+                                        <CheckSquare className="w-5 h-5 text-emerald-600 focus:outline-none stroke-[2.5]" />
+                                      ) : (
+                                        <Square className="w-5 h-5 text-gray-300 focus:outline-none stroke-2" />
+                                      )}
+                                    </button>
+                                  </td>
+                                  <td className="p-3 text-center">
+                                    <div className="flex justify-center items-center gap-1 font-mono text-[10.5px]">
+                                      <span className="text-gray-400">Score:</span>
+                                      <span className="font-extrabold text-[#1A1A1A]">{st.confidenceScore || 75}</span>
+                                      <span className="text-gray-300">/</span>
+                                      <span className="text-emerald-700 font-bold">100</span>
+                                    </div>
+                                  </td>
+                                  <td className="p-3 text-right">
+                                    <select
+                                      value={item.teamId}
+                                      onChange={(e) => {
+                                        const targetTeamId = e.target.value;
+                                        if (targetTeamId !== item.teamId) {
+                                          transferStudentTeam(st.id, item.teamId, targetTeamId);
+                                        }
+                                      }}
+                                      className="text-[10px] uppercase font-mono bg-white border border-gray-300 cursor-pointer p-1 text-gray-600 focus:outline-none"
+                                    >
+                                      {teams.map(tOpt => (
+                                        <option key={tOpt.id} value={tOpt.id}>🚀 Transfer: {tOpt.name.replace('Pioneers','').replace('Horizons','').replace('Analysts','').replace('Strategists','').replace('Innovators','')}</option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="flex justify-between items-center bg-[#F7F7F5] p-3 border border-gray-150 flex-wrap gap-2">
+                        <span className="text-[10px] text-gray-500 font-mono">
+                          Showing records {startIndex + 1} - {Math.min(startIndex + recordsPerPage, totalRecords)} of {totalRecords} Match results
+                        </span>
+                        
+                        <div className="flex gap-1.5 items-center">
+                          <button
+                            type="button"
+                            disabled={currentRosterPage === 1}
+                            onClick={() => setRosterPage(currentRosterPage - 1)}
+                            className="p-1 px-2.5 bg-white border border-gray-250 disabled:opacity-35 hover:bg-gray-50 text-[10px] font-mono font-bold uppercase cursor-pointer"
+                          >
+                            &larr; Prev
+                          </button>
+                          <span className="text-xs font-mono font-bold text-gray-700 px-2 leading-none">
+                            Page {currentRosterPage} of {totalPages}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={currentRosterPage === totalPages}
+                            onClick={() => setRosterPage(currentRosterPage + 1)}
+                            className="p-1 px-2.5 bg-white border border-gray-250 disabled:opacity-35 hover:bg-gray-50 text-[10px] font-mono font-bold uppercase cursor-pointer"
+                          >
+                            Next &rarr;
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
+
+          </div>
+        </div>
+      )}
+
+      {/* ================= TAB 2: LIVE OBSERVATION WORKSPACE ================= */}
+      {activeSubTab === 'observations' && (
+        <div className="grid lg:grid-cols-3 gap-8">
+          
+          {/* Capture Workspace Form */}
+          <div className="lg:col-span-1 space-y-6">
+            <div className="bg-white border border-[#E5E5E0] p-6 rounded-none shadow-xs relative">
+              <div className="absolute top-0 left-0 w-1 h-full bg-[#C5A059]"></div>
+              
+              <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-5 pl-2">
+                <MessageSquare className="w-5 h-5 text-[#C5A059]" />
+                <h4 className="font-serif text-sm font-bold uppercase tracking-wider text-[#1A1A1A]">
+                  Capture Live Note
+                </h4>
+              </div>
+
+              <div className="space-y-4 pl-2">
+                <div>
+                  <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Target Team</label>
+                  <select
+                    value={activeTeamId}
+                    onChange={(e) => onChangeActiveTeam(e.target.value)}
+                    className="w-full bg-[#F7F7F5] border border-[#E5E5E0] rounded-none text-xs font-bold px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-brand-navy focus:ring-0 cursor-pointer"
+                  >
+                    {teams.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Target Individual Student</label>
+                  <select
+                    value={selectedStudentId}
+                    onChange={(e) => setSelectedStudentId(e.target.value)}
+                    className="w-full bg-[#F7F7F5] border border-[#E5E5E0] rounded-none text-xs font-bold px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-brand-navy focus:ring-0 cursor-pointer"
+                  >
+                    {activeTeam.students.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name} ({s.role})</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Simulation Activity</label>
+                  <select
+                    value={selectedActivity}
+                    onChange={(e) => setSelectedActivity(e.target.value)}
+                    className="w-full bg-[#F7F7F5] border border-[#E5E5E0] rounded-none text-xs font-bold px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-brand-navy focus:ring-0 cursor-pointer"
+                  >
+                    <option value="First Salary Challenge">01: First Salary Challenge</option>
+                    <option value="Life Happens">02: Life Happens Crisis</option>
+                    <option value="Scam Detection Lab">03: Scam Detection Lab</option>
+                    <option value="₹10 Lakh Wealth Creation">04: Portfolio Creation</option>
+                    <option value="Young Investor Challenge">05: Young Investor Stances</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Category</label>
+                    <select
+                      value={selectedCategory}
+                      onChange={(e) => setSelectedCategory(e.target.value as any)}
+                      className="w-full bg-[#F7F7F5] border border-[#E5E5E0] rounded-none text-[11px] font-bold px-2 py-1.5 text-[#1A1A1A] focus:outline-none cursor-pointer"
+                    >
+                      {Object.keys(CATEGORY_SUBCATEGORIES).map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Subcategory</label>
+                    <select
+                      value={selectedSubcategory}
+                      onChange={(e) => setSelectedSubcategory(e.target.value)}
+                      className="w-full bg-[#F7F7F5] border border-[#E5E5E0] rounded-none text-[11px] font-bold px-2 py-1.5 text-[#1A1A1A] focus:outline-none cursor-pointer"
+                    >
+                      {(CATEGORY_SUBCATEGORIES[selectedCategory] || []).map((sub) => (
+                        <option key={sub} value={sub}>{sub}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Qualitative Narrative Statement</label>
+                  <textarea
+                    value={observationText}
+                    onChange={(e) => setObservationText(e.target.value)}
+                    placeholder="Enter concrete, objective evidence (e.g. 'Student defended the selection of non-lithium modular cells by presenting a risk profile matrix of battery weight anomalies.')"
+                    rows={4}
+                    className="w-full bg-[#FCFCFB] border border-[#E5E5E0] text-xs font-sans p-3 focus:outline-none focus:border-[#1A1A1A] rounded-none"
+                  />
+                </div>
+
+                <button
+                  onClick={handleAddObservation}
+                  className="w-full py-2.5 bg-[#1A1A1A] text-white text-[10px] uppercase font-bold tracking-widest rounded-none hover:bg-[#333333] cursor-pointer flex items-center justify-center space-x-1.5 font-mono"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Lock Log Entry</span>
+                </button>
+
+                {successMsg && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold flex items-center space-x-1 animate-fade-in rounded-none">
+                    <span className="w-1.5 h-1.5 bg-emerald-500 animate-ping rounded-full mr-1"></span>
+                    <span>{successMsg}</span>
+                  </div>
+                )}
+
+                {validationError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold flex items-center space-x-1 animate-fade-in rounded-none">
+                    <span className="w-1.5 h-1.5 bg-rose-505 rounded-full mr-1"></span>
+                    <span>{validationError}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Observations Log Table */}
+          <div className="lg:col-span-2 space-y-6">
+            <div className="bg-white border border-[#E5E5E0] p-6 rounded-none shadow-xs">
+              
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-100 pb-3 mb-6 gap-3">
+                <div>
+                  <h4 className="font-serif text-sm font-bold text-[#1A1A1A] uppercase tracking-wider">
+                    Behaviors Observation Registry
+                  </h4>
+                  <p className="text-[10px] text-gray-400 font-light mt-0.5">Continuous logging grid of checked candidate competencies.</p>
+                </div>
+                
+                {/* Filters */}
+                <div className="flex items-center gap-2">
+                  <Filter className="w-3.5 h-3.5 text-gray-400" />
+                  <select
+                    value={filterTeamId}
+                    onChange={(e) => setFilterTeamId(e.target.value)}
+                    className="bg-[#F7F7F5] border border-[#E5E5E0] text-[10px] font-bold px-2 py-1 rounded-none text-gray-600 focus:outline-none"
+                  >
+                    <option value="all">All Cohorts</option>
+                    {teams.map(t => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={filterCategory}
+                    onChange={(e) => setFilterCategory(e.target.value)}
+                    className="bg-[#F7F7F5] border border-[#E5E5E0] text-[10px] font-bold px-2 py-1 rounded-none text-gray-600 focus:outline-none"
+                  >
+                    <option value="all">All Category</option>
+                    {Object.keys(CATEGORY_SUBCATEGORIES).map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {filteredObservations.length === 0 ? (
+                <div className="text-center py-12 text-gray-400 text-xs">
+                  No qualitative observations found matching selected filters. Select parameters to log new data.
+                </div>
+              ) : (
+                <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
+                  {filteredObservations.map((obs) => (
+                    <div key={obs.id} className="relative bg-[#FCFCFB] p-4 border border-[#E5E5E0] hover:border-gray-300 transition-colors animate-fade-in rounded-none">
+                      <button
+                        onClick={() => handleDeleteObservation(obs.id)}
+                        className="absolute right-4 top-4 text-gray-400 hover:text-rose-600 cursor-pointer focus:outline-none"
+                        title="Delete log entry"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[9px] bg-gray-200 text-[#1A1A1A] font-bold font-mono py-0.5 px-2">
+                          {obs.teamName}
+                        </span>
+                        <span className="text-[9px] bg-[#C5A059]/10 text-[#A58039] font-bold font-mono py-0.5 px-2">
+                          {obs.category} • {obs.subcategory}
+                        </span>
+                        <span className="text-[9px] text-gray-400 font-light font-mono ml-auto">
+                          {obs.timestamp}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5">
+                        <div className="flex items-center gap-1">
+                          <User className="w-3 h-3 text-gray-400" />
+                          <strong className="text-xs text-[#1A1A1A]">{obs.studentName}</strong>
+                          <span className="text-[10px] text-gray-400">({obs.studentRole})</span>
+                          <span className="text-gray-300 font-light text-[10px] ml-1">on {obs.activityId}</span>
+                        </div>
+                        <p className="text-xs text-gray-600 mt-1 leading-relaxed italic">{obs.text}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= TAB 3: GROWTH REPORT ENGINE ================= */}
+      {activeSubTab === 'reports' && (
+        <div className="bg-white border border-[#E5E5E0] p-8 rounded-none shadow-xs space-y-8">
+          
+          {/* Report Configuration and Selector */}
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-100 pb-5 gap-4">
+            <div>
+              <span className="text-[9px] uppercase tracking-wider font-extrabold text-[#C5A059] block font-mono">Academic Report Compiler</span>
+              <h4 className="font-serif text-lg font-bold text-[#1A1A1A] uppercase tracking-wider mt-0.5">
+                Generate Growth Documentation
+              </h4>
+              <p className="text-xs text-gray-400">Reorganize captured behavioral matrices into serious institutional templates.</p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex bg-[#F7F7F5] p-1 border border-[#E5E5E0]">
+                {[
+                  { key: 'student', label: '1. Student Growth' },
+                  { key: 'parent', label: '2. Parent Summary' },
+                  { key: 'principal', label: '3. Principal Overview' }
+                ].map((item) => (
+                  <button
+                    key={item.key}
+                    onClick={() => setReportType(item.key as any)}
+                    className={`px-3 py-1.5 text-[10px] font-bold uppercase cursor-pointer rounded-none transition-all
+                      ${reportType === item.key 
+                        ? 'bg-[#1A1A1A] text-white' 
+                        : 'text-gray-500 hover:text-gray-700'
+                      }
+                    `}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              {reportType !== 'principal' && (
+                <div>
+                  <select
+                    value={selectedReportStudentId}
+                    onChange={(e) => setSelectedReportStudentId(e.target.value)}
+                    className="bg-[#FCFCFB] border border-[#E5E5E0] text-[10px] font-bold p-1.5 text-gray-600 focus:outline-none focus:border-[#1A1A1A] cursor-pointer"
+                  >
+                    {teams.flatMap(t => t.students).map(s => (
+                      <option key={s.id} value={s.id}>{s.name} ({s.role})</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Dynamic Render templates */}
+          <div className="p-8 bg-[#FCFCFB] border border-[#E5E5E0] text-gray-700 relative flex flex-col justify-between overflow-hidden" id="growth-report-card">
+            
+            {/* Fine watermark background */}
+            <div className="absolute right-[-100px] bottom-[-100px] w-80 h-80 rounded-full border border-gray-100/40 select-none pointer-events-none flex items-center justify-center">
+              <Award className="w-48 h-48 text-gray-200/20" />
+            </div>
+
+            {/* Document Header */}
+            <div className="flex justify-between items-start border-b border-double border-gray-300 pb-5 mb-6">
+              <div>
+                <span className="font-serif text-sm font-extrabold text-[#1A1A1A] tracking-wider">REYOU EDUCATION DECISION LABS</span>
+                <p className="text-[10px] font-mono uppercase text-gray-400 mt-0.5">Aesthetic Portfolio Register | OECD Aligned Capability Framework</p>
+              </div>
+              <div className="text-right">
+                <span className="text-[9px] bg-stone-100 text-stone-700 border border-stone-200 px-2 py-0.5 rounded-none font-bold uppercase">
+                  CONFIDENTIAL
+                </span>
+                <p className="text-[9px] text-gray-400 font-mono mt-1">LOG_ID: SY_2026_COHORT</p>
+              </div>
+            </div>
+
+            {/* REPORT TYPE 1: Student Growth Report */}
+            {reportType === 'student' && (
+              <div className="space-y-6 animate-fade-in text-[#1A1A1A]">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <span className="text-[9px] uppercase tracking-wider text-gray-400 block font-mono">Assessed Candidate</span>
+                    <h5 className="text-xl font-bold font-serif text-[#1A1A1A] mt-0.5">{reportStudent?.name}</h5>
+                    <div className="text-xs text-gray-500 font-mono mt-1">
+                      Role Account: <span className="font-bold">{reportStudent?.role}</span> | {reportTeam?.name}
+                    </div>
+
+                    <div className="mt-6 space-y-4">
+                      <h6 className="text-[10px] uppercase tracking-wider font-extrabold text-gray-400 font-mono border-b border-gray-100 pb-1">
+                        Dynamic Capability Matrices
+                      </h6>
+                      <div className="space-y-2">
+                        {[
+                          { label: 'Financial Awareness', val: reportStudent?.participationScore || 85 },
+                          { label: 'Decision-Making Under Crisis', val: reportStudent?.confidenceScore || 78 },
+                          { label: 'Risk Protection Diagnostic Accuracy', val: reportStudent?.engagementScore || 80 },
+                          { label: 'Leadership Defense Quality', val: Math.min(100, (reportStudent?.participationScore || 80) + (reportStudent?.decisionsMade || 1) * 3) }
+                        ].map((metric, idx) => (
+                          <div key={idx} className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-sans">
+                              <span className="font-semibold text-gray-600">{metric.label}</span>
+                              <span className="font-mono font-bold text-brand-navy">{metric.val}%</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-gray-100 rounded-none overflow-hidden">
+                              <div className="h-full bg-[#1A1A1A]" style={{ width: `${metric.val}%` }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div>
+                      <h6 className="text-[10px] uppercase tracking-wider font-extrabold text-[#C5A059] font-mono border-b border-gray-100 pb-1">
+                        Active Faculty Observations
+                      </h6>
+                      
+                      {studentObservations.length === 0 ? (
+                        <p className="text-xs text-gray-400 italic mt-3 leading-relaxed">
+                          No descriptive observations logged yet for this student. Defaulting to general cohort behavior logs. Record observations in Tab 2 to dynamically populate here.
+                        </p>
+                      ) : (
+                        <div className="space-y-3 mt-3">
+                          {studentObservations.map((obs) => (
+                            <div key={obs.id} className="p-3 bg-white border border-[#E5E5E0] rounded-none">
+                              <div className="flex justify-between text-[10px] text-gray-400 font-bold font-mono">
+                                <span className="text-[#A58039]">{obs.category}</span>
+                                <span>{obs.activityId}</span>
+                              </div>
+                              <p className="text-xs text-gray-600 italic mt-1 leading-snug">"{obs.text}"</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-4 bg-[#F7F7F5] border border-[#E5E5E0] rounded-none">
+                      <div className="text-[10px] uppercase font-mono font-bold text-gray-400 mb-1">Pedagogical Stance Statement</div>
+                      <p className="text-[11px] text-gray-600 leading-relaxed font-light">
+                        Candidate has successfully demonstrated active contribution and defended risk assumptions during experimental learning. Performance satisfies Level 4 "Proficient" indicators within the Decision Science framework.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* REPORT TYPE 2: Parent Summary */}
+            {reportType === 'parent' && (
+              <div className="space-y-6 animate-fade-in text-[#1A1A1A] max-w-3xl mx-auto">
+                <div className="text-center space-y-2 max-w-xl mx-auto mb-6">
+                  <h5 className="text-lg font-serif font-bold text-[#1A1A1A] uppercase tracking-wider">
+                    Parental Engagement Summary
+                  </h5>
+                  <p className="text-xs text-gray-500 leading-relaxed">
+                    A constructive evaluation of how your child navigates complex, real-world finance variables, stress factors, and collaborative consensus rounds rather than passive memorization.
+                  </p>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6 border-t border-b border-gray-100 py-6">
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <span className="text-[9px] uppercase text-gray-400 block font-mono">Student Name</span>
+                      <strong className="text-sm text-[#1A1A1A] font-serif">{reportStudent?.name}</strong>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[9px] uppercase text-gray-400 block font-mono">Assigned Role in Cohort</span>
+                      <span className="text-xs font-semibold text-gray-600">{reportStudent?.role}</span>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[9px] uppercase text-gray-400 block font-mono">Decision Laboratory Progress</span>
+                      <span className="text-xs bg-[#F4F9F2] text-emerald-900 border border-[#D1E6CF] py-0.5 px-2 text-[10px] uppercase font-extrabold">Active decision locks logged</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <h6 className="text-[10px] uppercase tracking-wider font-extrabold text-[#A58039] font-mono">
+                      Competency Indicators
+                    </h6>
+                    <ul className="space-y-2.5 text-xs text-gray-600 leading-normal">
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span><strong>Protective Mindset:</strong> High ability to separate speculative assets from life-shielding emergency assets during the ₹10 Lakh wealth folder.</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span><strong>Rational Skepticism:</strong> Successfully identified warning signs of Ponzi schemes, defending reporting routes based on evidence.</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-amber-50/50 border border-[#E5E5E0] text-[11px] text-gray-600 leading-relaxed rounded-none">
+                  <strong className="text-[#A58039] uppercase font-mono block mb-1">Qualitative Focus Note:</strong>
+                  {studentObservations.length > 0 ? (
+                    <span>"{studentObservations[0].text}"</span>
+                  ) : (
+                    <span>Candidate demonstrated stable analytical behavior, taking active leadership in allocation buffers. High team interaction levels throughout.</span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* REPORT TYPE 3: Principal Report */}
+            {reportType === 'principal' && (
+              <div className="space-y-6 animate-fade-in text-[#1A1A1A]">
+                <div className="flex justify-between items-start border-b border-gray-100 pb-3 mb-4">
+                  <div>
+                    <h5 className="text-base font-serif font-bold text-[#1A1A1A] uppercase tracking-wider">
+                      Executive Principal Dashboard
+                    </h5>
+                    <p className="text-[10px] text-gray-500">Cohort progression indices for school management boards.</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] font-bold text-[#A58039] block">98% Capability Index</span>
+                    <span className="text-[9px] text-gray-400 font-mono">Across 5 cohorts</span>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-3 gap-6">
+                  <div className="bg-white border border-[#E5E5E0] p-4 rounded-none text-center space-y-2">
+                    <GraduationCap className="w-6 h-6 text-[#C5A059] mx-auto" />
+                    <strong className="text-xl font-bold font-serif block">100%</strong>
+                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Task Engagement</span>
+                    <p className="text-[9px] text-gray-500 leading-normal">Full compliance across the five specialized simulations.</p>
+                  </div>
+
+                  <div className="bg-white border border-[#E5E5E0] p-4 rounded-none text-center space-y-2">
+                    <BarChart3 className="w-6 h-6 text-[#C5A059] mx-auto" />
+                    <strong className="text-xl font-bold font-serif block">{observations.length}</strong>
+                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Faculty Log Records</span>
+                    <p className="text-[9px] text-gray-500 leading-normal">Independent performance metrics entered into classroom database.</p>
+                  </div>
+
+                  <div className="bg-white border border-[#E5E5E0] p-4 rounded-none text-center space-y-2">
+                    <Presentation className="w-6 h-6 text-[#C5A059] mx-auto" />
+                    <strong className="text-xl font-bold font-serif block">Proficient</strong>
+                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Class Median</span>
+                    <p className="text-[9px] text-gray-500 leading-normal">Weighted averages tracking across active candidate groups.</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <h6 className="text-[10px] uppercase tracking-wider font-extrabold text-[#1A1A1A] font-mono border-b border-gray-100 pb-1">
+                    Key Highlight Observations Summary
+                  </h6>
+                  <div className="max-h-[150px] overflow-y-auto space-y-2.5 pr-2">
+                    {observations.slice(0, 3).map((obs) => (
+                      <div key={obs.id} className="text-xs text-gray-600 leading-relaxed border-l-2 border-[#C5A059] pl-3 italic">
+                        "{obs.text}" — <strong className="text-gray-700 font-semibold">{obs.studentName}</strong>, {obs.teamName}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Report Footer Signature Block */}
+            <div className="border-t border-gray-200 mt-8 pt-6 flex justify-between items-center text-[10px] font-mono text-gray-400">
+              <div>
+                <span>COHORT OBSERVER: <strong>REYOU FACULTY AGENT</strong></span>
+              </div>
+              <div className="flex gap-4">
+                <button
+                  onClick={() => {
+                    window.print();
+                  }}
+                  className="px-3 py-1 bg-[#1A1A1A] hover:bg-[#333333] text-white text-[9px] font-bold uppercase cursor-pointer rounded-none flex items-center space-x-1"
+                >
+                  <Download className="w-3 h-3 text-[#C5A059]" />
+                  <span>PRINT REPORT</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {activeSubTab === 'assets' && (
+        <div className="bg-white border border-[#E5E5E0] p-8 rounded-none shadow-xs space-y-8 animate-fade-in text-brand-navy">
+          <div className="border-b border-gray-100 pb-5">
+            <span className="text-[9px] uppercase tracking-wider font-extrabold text-[#C5A059] block font-mono">REYOU Curriculum Storage</span>
+            <h4 className="font-serif text-lg font-bold text-[#1A1A1A] uppercase tracking-wider mt-0.5">
+              Classroom Delivery Assets & Manuals
+            </h4>
+            <p className="text-xs text-gray-400">Institutional resources for running Grade 12 experiential leadership simulations without a finance background.</p>
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-8">
+            {/* Sidebar selection */}
+            <div className="lg:col-span-3 space-y-2">
+              <span className="text-[8px] uppercase tracking-widest text-[#8A8A85] font-mono font-bold block mb-2 font-bold">CURRICULUM MODULES</span>
+              {[
+                { id: 'workbooks', label: '1. Student Workbooks' },
+                { id: 'sops', label: '2. Faculty SOP System' },
+                { id: 'framework', label: '3. Company Analysis' },
+                { id: 'competition', label: '4. Young Investor Tournament' },
+                { id: 'handbook', label: '5. Facilitator Handbook' },
+                { id: 'manual', label: '6. Founder Manual' }
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => setSelectedAssetModule(m.id as any)}
+                  className={`w-full text-left px-4 py-3 text-xs uppercase font-bold tracking-wider rounded-none cursor-pointer border flex items-center justify-between transition-all
+                    ${selectedAssetModule === m.id
+                      ? 'bg-[#1A1A1A] text-white border-[#1A1A1A] font-extrabold'
+                      : 'bg-[#F7F7F5] text-gray-600 border-transparent hover:bg-gray-100'
+                    }
+                  `}
+                >
+                  <span>{m.label}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              ))}
+              
+              <div className="mt-8 pt-6 border-t border-gray-150 space-y-3">
+                <button
+                  onClick={() => {
+                    const printContents = document.getElementById('printable-asset-area')?.innerHTML;
+                    if (printContents) {
+                      const printWindow = window.open('', '_blank');
+                      if (printWindow) {
+                        printWindow.document.write('<html><head><title>REYOU Faculty Guide - ' + selectedAssetModule.toUpperCase() + '</title><style>body { font-family: sans-serif; padding: 40px; line-height: 1.6; color: #1A1A1A; } h1, h2, h3, h4 { font-family: Georgia, serif; color: #111; } .pts { margin-left: 20px; } .bg-white { border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; } .bg-[#1A1A1A] { background: #1a1a1a; color: white; padding: 12px; margin: 15px 0; border-left: 4px solid #A58039; } .badge { font-weight: bold; background: #eee; font-size: 10px; padding: 3px 6px; }</style></head><body>');
+                        printWindow.document.write('<div style="border-bottom: 2px solid #ccc; padding-bottom: 10px; margin-bottom: 20px;"><span style="font-size: 10px; font-weight: bold; text-transform: uppercase; color: #A58039;">REYOU Education Simulation Portfolio</span><h1>Classroom Operational Delivery Assets</h1></div>');
+                        printWindow.document.write(printContents);
+                        printWindow.document.write('</body></html>');
+                        printWindow.document.close();
+                        printWindow.print();
+                      }
+                    } else {
+                      window.print();
+                    }
+                  }}
+                  className="w-full py-2.5 bg-[#A58039] hover:bg-[#8F6D2F] text-white text-[10px] font-mono uppercase tracking-widest font-bold text-center flex items-center justify-center gap-2 cursor-pointer border-none"
+                >
+                  <Download className="w-3.5 h-3.5" /> Export Selected
+                </button>
+
+                <button
+                  onClick={() => {
+                    const printWindow = window.open('', '_blank');
+                    if (!printWindow) {
+                      window.print();
+                      return;
+                    }
+                    
+                    let html = `
+                      <html>
+                        <head>
+                          <title>REYOU Education - Comprehensive Institutional Guide</title>
+                          <style>
+                            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=JetBrains+Mono&display=swap');
+                            body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 50px; line-height: 1.6; color: #1A1A19; max-width: 900px; margin: 0 auto; }
+                            h1 { font-family: "Playfair Display", Georgia, serif; font-size: 32px; color: #1A1A1A; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+                            h2 { font-family: "Playfair Display", Georgia, serif; font-size: 22px; color: #1A1A1A; border-bottom: 2.5px solid #C5A059; padding-bottom: 8px; margin-top: 50px; text-transform: uppercase; font-weight: 600; }
+                            h3 { font-family: "Playfair Display", Georgia, serif; font-size: 16px; color: #111; margin-top: 30px; margin-bottom: 12px; border-bottom: 1px solid #E5E5E0; padding-bottom: 6px; font-weight: 600; }
+                            h4 { font-size: 13px; color: #1A1A1A; margin: 18px 0 6px 0; font-weight: 600; text-transform: uppercase; font-family: "Inter", sans-serif; letter-spacing: 0.5px; }
+                            p { font-size: 12px; color: #4A4A49; font-weight: 300; margin: 6px 0 12px 0; }
+                            ul { font-size: 11px; color: #5C5C59; padding-left: 20px; margin: 6px 0; }
+                            li { margin-bottom: 5px; font-weight: 300; }
+                            .meta { font-size: 9px; font-weight: 800; color: #A58039; text-transform: uppercase; font-family: "JetBrains Mono", monospace; letter-spacing: 1px; }
+                            .subtitle { font-size: 11px; color: #8A8A85; font-style: italic; margin-bottom: 25px; }
+                            .card { background: #FCFCFB; border: 1px solid #E5E5E0; padding: 22px; margin-bottom: 22px; border-left: 3px solid #C5A059; }
+                            .script-box { background: #1A1A1A; color: #FFFFFF; font-family: "JetBrains Mono", monospace; font-size: 10px; padding: 14px; border-left: 3px solid #C5A059; margin: 12px 0; line-height: 1.5; }
+                            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 12px; }
+                            .grid-item { background: #F7F7F5; padding: 12px; border: 1px solid #E5E5E0; font-size: 11px; line-height: 1.4; border-left: 2px solid #8A8A85; }
+                            .page-break { page-break-before: always; }
+                          </style>
+                        </head>
+                        <body>
+                          <div style="text-align: center; margin-bottom: 50px; border-bottom: 3px double #C5A059; padding-bottom: 35px; page-break-after: avoid;">
+                            <span class="meta" style="font-size: 11px; letter-spacing: 2px;">REYOU EDUCATION GROUP</span>
+                            <h1 style="margin-top: 10px;">Simulation Portfolio syllabus</h1>
+                            <p style="font-size: 13px; color: #4A4A49; margin-top: 10px; font-weight: 300;">Institutional experiential learning curricula & faculty operations playbook for Grade 12 academies.</p>
+                          </div>
+                    `;
+
+                    // 1. Student Workbooks
+                    html += `<h2>1. Complete Student Workbook System</h2>`;
+                    STUDENT_WORKBOOKS.forEach(wb => {
+                      html += `
+                        <div class="card">
+                          <span class="meta">workbook activity blueprint</span>
+                          <h3 style="margin-top: 5px; border: 0; padding: 0;">${wb.title}</h3>
+                          <p style="font-size: 11px; color: #A58039; font-weight: 500; margin-top: -5px;">${wb.subtitle}</p>
+                      `;
+                      wb.sections.forEach(sec => {
+                        html += `
+                          <h4>${sec.heading}</h4>
+                          <p>${sec.content}</p>
+                        `;
+                        if (sec.points) {
+                          html += `<ul>`;
+                          sec.points.forEach(pt => {
+                            html += `<li>${pt}</li>`;
+                          });
+                          html += `</ul>`;
+                        }
+                      });
+                      html += `</div>`;
+                    });
+
+                    html += `<div class="page-break"></div>`;
+
+                    // 2. Facilitator SOP System
+                    html += `<h2>2. Complete Facilitator SOP System</h2>`;
+                    FACILITATOR_SOPS.forEach(sop => {
+                      html += `
+                        <div class="card">
+                          <span class="meta">faculty operating standard procedure</span>
+                          <h3 style="margin-top: 5px; border: 0; padding: 0;">${sop.title}</h3>
+                          <p style="font-size: 11px; color: #A58039; font-weight: 500; margin-top: -5px;">${sop.subtitle}</p>
+                      `;
+                      sop.sections.forEach(sec => {
+                        html += `
+                          <h4>${sec.heading}</h4>
+                          <p>${sec.content}</p>
+                        `;
+                        if (sec.points) {
+                          html += `<ul>`;
+                          sec.points.forEach(pt => {
+                            html += `<li>${pt}</li>`;
+                          });
+                          html += `</ul>`;
+                        }
+                        if (sec.script) {
+                          html += `
+                            <div class="script-box">
+                              <strong style="color: #C5A059; display: block; font-size: 8px; margin-bottom: 4px; uppercase tracking-wider">FACILITATOR SPOKEN SCRIPT:</strong>
+                              "${sec.script}"
+                            </div>
+                          `;
+                        }
+                      });
+                      html += `</div>`;
+                    });
+
+                    html += `<div class="page-break"></div>`;
+
+                    // 3. Company Analysis Framework
+                    html += `
+                      <h2>3. 7-Stage Corporate Due Diligence Methodology</h2>
+                      <div class="card">
+                        <span class="meta">evaluation rubric</span>
+                        <h3 style="margin-top: 5px; border: 0; padding: 0;">${COMPANY_FRAMEWORK.title}</h3>
+                        <p style="font-size: 11px; color: #A58039; font-weight: 500; margin-top: -5px;">${COMPANY_FRAMEWORK.subtitle}</p>
+                    `;
+                    COMPANY_FRAMEWORK.sections.forEach(sec => {
+                      html += `
+                        <h4>${sec.heading}</h4>
+                        <p>${sec.content}</p>
+                      `;
+                      if (sec.points) {
+                        html += `<ul>`;
+                        sec.points.forEach(pt => {
+                          html += `<li>${pt}</li>`;
+                        });
+                        html += `</ul>`;
+                      }
+                    });
+                    html += `</div>`;
+
+                    // 4. Young Investor Competition
+                    html += `
+                      <h2>4. Young Investor Tournament System</h2>
+                    `;
+
+                    YOUNG_INVESTOR_COMPETITION_RULEBOOK.forEach(hb => {
+                      html += `
+                        <div class="card">
+                          <span class="meta">Tournament Rulebook Chapter</span>
+                          <h3 style="margin-top: 5px; border: 0; padding: 0;">${hb.title}</h3>
+                          <p style="font-size: 11px; color: #A58039; font-weight: 500; margin-top: -5px;">${hb.subtitle}</p>
+                      `;
+                      hb.sections.forEach(sec => {
+                        html += `
+                          <h4>${sec.heading}</h4>
+                          <p>${sec.content}</p>
+                        `;
+                        if (sec.points) {
+                          html += `<ul>`;
+                          sec.points.forEach(pt => {
+                            html += `<li>${pt}</li>`;
+                          });
+                          html += `</ul>`;
+                         }
+                        if (sec.script) {
+                          html += `
+                            <div class="script-block" style="margin-top: 8px; margin-bottom: 8px;">
+                              <strong style="color: #A58039; font-size: 10px;">SCRIPTS & PROMPTS:</strong><br/>
+                              <em>"${sec.script}"</em>
+                            </div>
+                          `;
+                        }
+                      });
+                      html += `</div>`;
+                    });
+
+                    html += `<div class="page-break"></div>`;
+
+                    // 5. Complete 20-Section Facilitator Handbook
+                    html += `<h2>5. Master 20-Section Facilitator Handbook</h2>`;
+                    COMPLETE_FACILITATOR_HANDBOOK.forEach(hb => {
+                      html += `
+                        <div class="card">
+                          <span class="meta">Facilitator Guide Unit</span>
+                          <h3 style="margin-top: 5px; border: 0; padding: 0;">${hb.title}</h3>
+                          <p style="font-size: 11px; color: #A58039; font-weight: 500; margin-top: -5px;">${hb.subtitle}</p>
+                      `;
+                      hb.sections.forEach(sec => {
+                        html += `
+                          <h4>${sec.heading}</h4>
+                          <p>${sec.content}</p>
+                        `;
+                        if (sec.points) {
+                          html += `<ul>`;
+                          sec.points.forEach(pt => {
+                            html += `<li>${pt}</li>`;
+                          });
+                          html += `</ul>`;
+                        }
+                        if (sec.script) {
+                          html += `
+                            <div class="script-box">
+                              <strong style="color: #C5A059; display: block; font-size: 8px; margin-bottom: 4px; uppercase tracking-wider">FACILITATOR SPOKEN SCRIPT:</strong>
+                              "${sec.script}"
+                            </div>
+                          `;
+                        }
+                      });
+                      html += `</div>`;
+                    });
+
+                    html += `<div class="page-break"></div>`;
+
+                    // 6. Complete 17-Section Founder Operator Manual
+                    html += `<h2>6. Founder Operator Manual</h2>`;
+                    FOUNDER_OPERATOR_MANUAL.forEach(fm => {
+                      html += `
+                        <div class="card">
+                          <span class="meta">Founder Operational Playbook</span>
+                          <h3 style="margin-top: 5px; border: 0; padding: 0;">${fm.title}</h3>
+                          <p style="font-size: 11px; color: #A58039; font-weight: 500; margin-top: -5px;">${fm.subtitle}</p>
+                      `;
+                      fm.sections.forEach(sec => {
+                        html += `
+                          <h4>${sec.heading}</h4>
+                          <p>${sec.content}</p>
+                        `;
+                        if (sec.points) {
+                          html += `<ul>`;
+                          sec.points.forEach(pt => {
+                            html += `<li>${pt}</li>`;
+                          });
+                          html += `</ul>`;
+                        }
+                      });
+                      html += `</div>`;
+                    });
+
+                    html += `
+                        </body>
+                      </html>
+                    `;
+                    
+                    printWindow.document.write(html);
+                    printWindow.document.close();
+                    printWindow.print();
+                  }}
+                  className="w-full py-2 bg-[#1A1A1A] hover:bg-[#333333] text-white text-[10px] font-mono uppercase tracking-widest font-bold text-center flex items-center justify-center gap-2 cursor-pointer border border-[#C5A059]"
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#C5A059]" /> Export Full Guide
+                </button>
+                <p className="text-[10px] text-gray-400 mt-2 leading-relaxed text-center font-light">Export comprehensive checklists and SOP files for offline physical folders.</p>
+              </div>
+            </div>
+
+            {/* Main content display */}
+            <div className="lg:col-span-9 bg-[#FBFBFA] border border-[#E5E5E0] p-6 md:p-8 rounded-none relative text-[#1A1A1A]" id="printable-asset-area">
+              <div className="absolute top-0 left-0 w-1.5 h-full bg-[#C5A059]"></div>
+              
+              {/* STUDENT WORKBOOKS */}
+              {selectedAssetModule === 'workbooks' && (
+                <div className="space-y-8 animate-fade-in pl-2">
+                  <div className="border-b border-gray-200 pb-4">
+                    <span className="text-[9px] uppercase tracking-widest text-[#A58039] font-mono">ASSET PORTFOLIO 01</span>
+                    <h3 className="font-serif text-xl font-bold text-brand-navy">COMPLETE STUDENT WORKBOOK SYSTEM</h3>
+                    <p className="text-xs text-gray-500 mt-1">Structured unit guides, critical checkpoints, and reflective prompts verified by principals.</p>
+                  </div>
+
+                  <div className="space-y-6">
+                    {STUDENT_WORKBOOKS.map((wb) => (
+                      <div key={wb.id} className="bg-white border border-[#E5E5E0] p-5 space-y-3 relative">
+                        <div className="flex justify-between items-start border-b border-gray-100 pb-2">
+                          <div>
+                            <h4 className="font-serif text-sm font-bold text-[#1A1A1A]">{wb.title}</h4>
+                            <span className="text-[10px] text-[#A58039] font-sans font-medium">{wb.subtitle}</span>
+                          </div>
+                          <span className="bg-[#F7F7F5] border border-[#E5E5E0] text-[8px] font-mono px-2 py-0.5 text-gray-500 uppercase tracking-wider font-bold">APPROVED UNIT</span>
+                        </div>
+
+                        <div className="space-y-3.5 text-xs text-gray-600 leading-relaxed font-sans">
+                          {wb.sections.map((sec, i) => (
+                            <div key={i} className="space-y-1.5">
+                              <h5 className="font-bold text-[#1A1A1A] text-[11px] flex items-center gap-1.5 pt-1.5 border-t border-gray-50/60 first:border-t-0 first:pt-0">
+                                <BookOpen className="w-3.5 h-3.5 text-[#C5A059]" /> {sec.heading}
+                              </h5>
+                              <p className="font-light">{sec.content}</p>
+                              {sec.points && (
+                                <ul className="list-disc pl-5 space-y-1 text-gray-500 text-[11px] font-light">
+                                  {sec.points.map((pt, idx) => (
+                                    <li key={idx}>{pt}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* FACILITATOR SOPS */}
+              {selectedAssetModule === 'sops' && (
+                <div className="space-y-8 animate-fade-in pl-2">
+                  <div className="border-b border-gray-200 pb-4">
+                    <span className="text-[9px] uppercase tracking-widest text-[#A58039] font-mono">ASSET PORTFOLIO 02</span>
+                    <h3 className="font-serif text-xl font-bold text-brand-navy">COMPLETE FACILITATOR SOP SYSTEM</h3>
+                    <p className="text-xs text-gray-500 mt-1">Standard Operating Procedures, Intervention Guides, and high-pressure Escalation scripts.</p>
+                  </div>
+
+                  <div className="space-y-6">
+                    {FACILITATOR_SOPS.map((sop) => (
+                      <div key={sop.id} className="bg-white border border-[#E5E5E0] p-5 space-y-4">
+                        <div className="flex justify-between items-start border-b border-gray-100 pb-2">
+                          <div>
+                            <h4 className="font-serif text-sm font-bold text-[#1A1A1A]">{sop.title}</h4>
+                            <span className="text-[10px] text-[#A58039] font-sans font-medium">{sop.subtitle}</span>
+                          </div>
+                          <span className="bg-emerald-50 border border-emerald-150 text-[8px] font-mono px-2 py-0.5 text-emerald-800 uppercase tracking-wider font-extrabold font-mono font-bold">READY RUN</span>
+                        </div>
+
+                        <div className="space-y-3.5 text-xs text-gray-600 leading-relaxed font-sans">
+                          {sop.sections.map((sec, i) => (
+                            <div key={i} className="space-y-2">
+                              <h5 className="font-bold text-[#1A1A1A] text-[11px] flex items-center gap-1.5 pt-2 border-t border-gray-50/60 first:border-t-0 first:pt-0">
+                                <Award className="w-3.5 h-3.5 text-[#C5A059]" /> {sec.heading}
+                              </h5>
+                              <p className="font-light">{sec.content}</p>
+                              
+                              {sec.points && (
+                                <ul className="list-disc pl-5 space-y-1 text-gray-500 text-[11px] font-light">
+                                  {sec.points.map((pt, idx) => (
+                                    <li key={idx}>{pt}</li>
+                                  ))}
+                                </ul>
+                              )}
+
+                              {sec.script && (
+                                <div className="bg-[#1A1A1A] text-white p-3 border-l-2 border-[#C5A059] font-mono text-[10px] my-2 leading-relaxed">
+                                  <strong className="text-[#C5A059] block text-[8px] uppercase tracking-wider mb-1 font-mono">FACILITATOR SPOKEN SCRIPT:</strong>
+                                  "{sec.script}"
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* COMPANY ANALYSIS FRAMEWORK */}
+              {selectedAssetModule === 'framework' && (
+                <div className="space-y-8 animate-fade-in pl-2">
+                  <div className="border-b border-gray-200 pb-4">
+                    <span className="text-[9px] uppercase tracking-widest text-[#A58039] font-mono">ASSET PORTFOLIO 03</span>
+                    <h3 className="font-serif text-xl font-bold text-brand-navy">{COMPANY_FRAMEWORK.title}</h3>
+                    <p className="text-xs text-gray-500 mt-1">{COMPANY_FRAMEWORK.subtitle}</p>
+                  </div>
+
+                  <div className="space-y-5 bg-white border border-[#E5E5E0] p-6 font-sans">
+                    <p className="text-xs text-gray-600 leading-relaxed mb-4 font-light border-b border-gray-100 pb-3">
+                      This formal analysis methodology is utilized in Simulation Blocks 04 and 05. Students evaluate company profiles across seven sequential metrics to reach objective boardroom, non-speculative outcomes.
+                    </p>
+
+                    <div className="space-y-4 text-xs font-sans">
+                      {COMPANY_FRAMEWORK.sections.map((sec, i) => (
+                        <div key={i} className="space-y-1.5 border-b border-gray-100 pb-3 last:border-0 last:pb-0">
+                          <h4 className="font-bold text-brand-navy text-[11px] flex items-center gap-1.5">
+                            <span className="bg-[#F7F7F5] text-gray-700 w-5 h-5 flex items-center justify-center rounded-none text-[9px] font-bold font-mono border border-gray-200">0{i+1}</span>
+                            {sec.heading}
+                          </h4>
+                          <p className="text-gray-600 font-light pl-6">{sec.content}</p>
+                          {sec.points && (
+                            <ul className="list-disc pl-11 space-y-1 text-gray-500 text-[10px] font-light">
+                              {sec.points.map((pt, idx) => (
+                                <li key={idx}>{pt}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* YOUNG INVESTOR COMPETITION */}
+              {selectedAssetModule === 'competition' && (
+                <div className="space-y-8 animate-fade-in pl-2">
+                  <div className="border-b border-gray-200 pb-4">
+                    <span className="text-[9px] uppercase tracking-widest text-[#A58039] font-mono">ASSET PORTFOLIO 04</span>
+                    <h3 className="font-serif text-xl font-bold text-brand-navy">YOUNG INVESTOR COMPETITION RULEBOOK</h3>
+                    <p className="text-xs text-gray-500 mt-1">15-Section Comprehensive Tournament Operations & Corporate Investing Rulebook.</p>
+                  </div>
+
+                  <div className="space-y-6">
+                    {YOUNG_INVESTOR_COMPETITION_RULEBOOK.map((hb) => (
+                      <div key={hb.id} className="bg-white border border-[#E5E5E0] p-5 space-y-4">
+                        <div className="flex justify-between items-start border-b border-gray-100 pb-2">
+                          <div>
+                            <h4 className="font-serif text-sm font-bold text-[#1A1A1A]">{hb.title}</h4>
+                            <span className="text-[10px] text-[#A58039] font-sans font-medium">{hb.subtitle}</span>
+                          </div>
+                          <span className="bg-[#1A1A1A] text-[#C5A059] border border-[#C5A059] text-[8px] font-mono px-2 py-0.5 uppercase tracking-wider font-extrabold">RULEBOOK MANUAL</span>
+                        </div>
+
+                        <div className="space-y-4 text-xs text-gray-600 leading-relaxed font-sans">
+                          {hb.sections.map((sec, i) => (
+                            <div key={i} className="space-y-2">
+                              <h5 className="font-bold text-[#1A1A1A] text-[11px] flex items-center gap-1.5 pt-2 border-t border-gray-50/60 first:border-t-0 first:pt-0">
+                                <Shield className="w-3.5 h-3.5 text-[#C5A059]" /> {sec.heading}
+                              </h5>
+                              <p className="font-light">{sec.content}</p>
+                              
+                              {sec.points && (
+                                <ul className="list-disc pl-5 space-y-1 text-gray-400 text-[11px] font-light">
+                                  {sec.points.map((pt, idx) => (
+                                    <li key={idx}>{pt}</li>
+                                  ))}
+                                </ul>
+                              )}
+
+                              {sec.script && (
+                                <div className="bg-[#1A1A1A] text-white p-3 border-l-2 border-[#C5A059] font-mono text-[10px] my-2 leading-relaxed">
+                                  <strong className="text-[#C5A059] block text-[8px] uppercase tracking-wider mb-1">COMPETITION SCRIPT:</strong>
+                                  "{sec.script}"
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* FACILITATOR HANDBOOK */}
+              {selectedAssetModule === 'handbook' && (
+                <div className="space-y-8 animate-fade-in pl-2">
+                  <div className="border-b border-[#E5E5E0] pb-4">
+                    <span className="text-[9px] uppercase tracking-widest text-[#A58039] font-mono">ASSET PORTFOLIO 05</span>
+                    <h3 className="font-serif text-xl font-bold text-brand-navy">COMPLETE FACILITATOR HANDBOOK</h3>
+                    <p className="text-xs text-gray-500 mt-1">20-Section Master Classroom Playbook for the Grade 12 APS Financial Intelligence Programme.</p>
+                  </div>
+
+                  <div className="space-y-6">
+                    {COMPLETE_FACILITATOR_HANDBOOK.map((hb) => (
+                      <div key={hb.id} className="bg-white border border-[#E5E5E0] p-5 space-y-4">
+                        <div className="flex justify-between items-start border-b border-gray-100 pb-2">
+                          <div>
+                            <h4 className="font-serif text-sm font-bold text-[#1A1A1A]">{hb.title}</h4>
+                            <span className="text-[10px] text-[#A58039] font-sans font-medium">{hb.subtitle}</span>
+                          </div>
+                          <span className="bg-[#1A1A1A] text-[#C5A059] border border-[#C5A059] text-[8px] font-mono px-2 py-0.5 uppercase tracking-wider font-extrabold">MASTER HANDBOOK</span>
+                        </div>
+
+                        <div className="space-y-4 text-xs text-gray-600 leading-relaxed font-sans">
+                          {hb.sections.map((sec, i) => (
+                            <div key={i} className="space-y-2">
+                              <h5 className="font-bold text-[#1A1A1A] text-[11px] flex items-center gap-1.5 pt-2 border-t border-gray-50/60 first:border-t-0 first:pt-0">
+                                <Award className="w-3.5 h-3.5 text-[#C5A059]" /> {sec.heading}
+                              </h5>
+                              <p className="font-light">{sec.content}</p>
+                              
+                              {sec.points && (
+                                <ul className="list-disc pl-5 space-y-1 text-gray-500 text-[11px] font-light">
+                                  {sec.points.map((pt, idx) => (
+                                    <li key={idx}>{pt}</li>
+                                  ))}
+                                </ul>
+                              )}
+
+                              {sec.script && (
+                                <div className="bg-[#1A1A1A] text-white p-3 border-l-2 border-[#C5A059] font-mono text-[10px] my-2 leading-relaxed">
+                                  <strong className="text-[#C5A059] block text-[8px] uppercase tracking-wider mb-1">FACILITATOR COACHING PROMPT:</strong>
+                                  "{sec.script}"
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* FOUNDER OPERATOR MANUAL */}
+              {selectedAssetModule === 'manual' && (
+                <div className="space-y-8 animate-fade-in pl-2">
+                  <div className="border-b border-[#E5E5E0] pb-4">
+                    <span className="text-[9px] uppercase tracking-widest text-[#A58039] font-mono">ASSET PORTFOLIO 06</span>
+                    <h3 className="font-serif text-xl font-bold text-brand-navy">FOUNDER OPERATOR MANUAL</h3>
+                    <p className="text-xs text-gray-500 mt-1">17-Section Comprehensive Operations Playbook for Kush & non-technical school leaders running school pilots.</p>
+                  </div>
+
+                  <div className="space-y-6">
+                    {FOUNDER_OPERATOR_MANUAL.map((fm) => (
+                      <div key={fm.id} className="bg-white border border-[#E5E5E0] p-5 space-y-4">
+                        <div className="flex justify-between items-start border-b border-gray-100 pb-2">
+                          <div>
+                            <h4 className="font-serif text-sm font-bold text-[#1A1A1A]">{fm.title}</h4>
+                            <span className="text-[10px] text-[#A58039] font-sans font-medium">{fm.subtitle}</span>
+                          </div>
+                          <span className="bg-[#1A1A1A] text-[#C5A059] border border-[#C5A059] text-[8px] font-mono px-2 py-0.5 uppercase tracking-wider font-extrabold text-center">FOUNDER MANUAL</span>
+                        </div>
+
+                        <div className="space-y-4 text-xs text-gray-600 leading-relaxed font-sans">
+                          {fm.sections.map((sec, i) => (
+                            <div key={i} className="space-y-2">
+                              <h5 className="font-bold text-[#1A1A1A] text-[11px] flex items-center gap-1.5 pt-2 border-t border-gray-50/60 first:border-t-0 first:pt-0">
+                                <FileText className="w-3.5 h-3.5 text-[#C5A059]" /> {sec.heading}
+                              </h5>
+                              <p className="font-light">{sec.content}</p>
+                              
+                              {sec.points && (
+                                <ul className="list-disc pl-5 space-y-1 text-gray-500 text-[11px] font-light">
+                                  {sec.points.map((pt, idx) => (
+                                    <li key={idx}>{pt}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSubTab === 'insights' && (
+        <SimulationInsights />
+      )}
+
+      {showProjector && (
+        <ProjectorView
+          activeTeam={activeTeam}
+          timerSecondsLeft={timerSecondsLeft}
+          timerActiveStageName={TIMER_STAGES[timerActiveStageIndex].name}
+          onClose={() => setShowProjector(false)}
+        />
+      )}
+
+    </div>
+  );
+}

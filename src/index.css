@@ -1,0 +1,363 @@
+@import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&family=Noto+Serif+JP:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Merriweather", serif;
+  --font-sans: "Noto Serif JP", serif;
+  --font-mono: "JetBrains Mono", monospace;
+  
+  --color-brand-cream: var(--bg-page);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-dark: var(--brand-gold-dark);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-charcoal: var(--brand-charcoal);
+  --color-brand-forest: var(--brand-forest);
+  --color-brand-gold-light: var(--bg-card);
+  --color-brand-border: var(--border-main);
+}
+
+:root {
+  /* Crisp Light Theme */
+  --bg-page: #F9F9F6;              
+  --bg-card: #FFFFFF;              
+  --brand-gold: #AE8625;           
+  --brand-gold-dark: #8E681C;      
+  --brand-navy: #AE8625;           
+  --brand-charcoal: #2E2E2A;       
+  --brand-forest: #F2EFE8;         
+  --border-main: #E2E2DC;          
+  
+  --brand-gold-gradient: linear-gradient(135deg, #AE8625 5%, #D2AC47 45%, #8E681C 85%);
+  --btn-text: #FFFFFF;             
+  --muted-text: #7A7A72;           
+}
+
+.dark {
+  /* Premium Epic Deep Dark Theme */
+  --bg-page: #0D0D09;              
+  --bg-card: #1B1C1D;              
+  --brand-gold: #D2AC47;           
+  --brand-gold-dark: #AE8625;      
+  --brand-navy: #F4E883;           
+  --brand-charcoal: #CFCBBF;       
+  --brand-forest: #151812;         
+  --border-main: #2E2E2A;          
+  
+  --brand-gold-gradient: linear-gradient(135deg, #D2AC47 5%, #F7EF8A 45%, #AE8625 85%);
+  --btn-text: #0D0D09;             
+  --muted-text: #AE8625;           
+}
+
+html {
+  scroll-behavior: smooth !important;
+}
+
+/* Base Body Framework styling */
+html, body, #root {
+  background-color: var(--bg-page) !important;
+  color: var(--brand-charcoal) !important;
+  font-family: "Noto Serif JP", serif !important;
+  font-weight: 500;
+  min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ================= DESIGNER OVERLAPPING TAB CONTROLS ================= */
+.designer-tabs-container {
+  display: flex !important;
+  overflow-x: auto !important;
+  scrollbar-width: thin !important; /* Elegant thin scrollbar */
+  -ms-overflow-style: auto !important;
+  padding-bottom: 6px !important;
+  border-bottom: 2px solid var(--brand-gold) !important;
+  margin-bottom: 1.5rem !important;
+  position: relative !important;
+  background-color: transparent !important;
+  z-index: 10 !important;
+  width: 100% !important;
+  scroll-behavior: smooth !important;
+  -webkit-overflow-scrolling: touch !important; /* Touch momentum scrolling */
+}
+
+.designer-tabs-container::-webkit-scrollbar {
+  height: 3px !important; /* Micro elegant height track */
+  display: block !important;
+}
+
+.designer-tabs-container::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05) !important;
+  border-radius: 9px !important;
+}
+
+.designer-tabs-container::-webkit-scrollbar-thumb {
+  background: var(--brand-gold-gradient) !important;
+  border-radius: 9px !important;
+}
+
+/* Beautiful overlapping tab buttons mimicking physical card folders */
+.designer-tab-button {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.6rem 1.2rem !important;
+  font-family: "Merriweather", serif !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  border: 1px solid var(--border-main) !important;
+  border-bottom: none !important;
+  border-top-left-radius: 6px !important;
+  border-top-right-radius: 6px !important;
+  background-color: var(--bg-card) !important;
+  color: var(--brand-charcoal) !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  margin-right: -10px !important; /* Physical overlay overlap! */
+  z-index: 2 !important;
+  white-space: nowrap !important;
+  box-shadow: 2px -1px 3px rgba(0,0,0,0.04) !important;
+  outline: none !important;
+  cursor: pointer !important;
+}
+
+/* Hover elevates background slightly into focus */
+.designer-tab-button:hover:not(.active) {
+  background-color: var(--bg-page) !important;
+  color: var(--brand-gold) !important;
+  z-index: 5 !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Active Tab: Highest priority z-index layer, rich gradient, clear solid base */
+.designer-tab-button.active {
+  background: var(--brand-gold-gradient) !important;
+  color: var(--btn-text) !important;
+  border-color: var(--brand-gold) !important;
+  font-weight: 800 !important;
+  z-index: 8 !important; /* Sits completely on top on the z-axis */
+  box-shadow: 0 -3px 8px rgba(174, 134, 37, 0.15) !important;
+}
+
+/* Make sure child elements in active buttons retain readable inverted text context */
+.designer-tab-button.active * {
+  color: var(--btn-text) !important;
+  -webkit-text-fill-color: var(--btn-text) !important;
+}
+
+
+/* Ensure outer layouts match active theme background */
+section, 
+header, 
+nav, 
+footer {
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Override utility backgrounds dynamically depending on dark mode vs light mode */
+.dark .bg-white,
+.dark .bg-gray-50,
+.dark .bg-gray-100,
+.dark .bg-\[\#F7F7F5\],
+.dark .bg-\[\#FCFCFB\],
+.dark .bg-slate-50 {
+  background-color: var(--bg-card) !important;
+  color: var(--brand-charcoal) !important;
+}
+
+.dark .bg-brand-cream,
+.dark .bg-\[\#FCFCFB\]:not(.bg-white),
+.dark section[class*="bg-\[\#FCFCFB\]"] {
+  background-color: var(--bg-page) !important;
+}
+
+.dark .text-brand-navy {
+  color: var(--brand-navy) !important;
+}
+
+/* Base text color mappings */
+p, span, li, label, td, option {
+  font-family: "Noto Serif JP", serif;
+}
+
+.dark p, .dark span, .dark li, .dark label, .dark td, .dark option {
+  color: #CFCBBF;
+}
+
+/* Clean beautiful borders mapping */
+.border,
+.border-b,
+.border-t,
+.border-l,
+.border-r,
+.border-gray-100,
+.border-gray-200,
+.border-gray-300,
+.border-\[\#E5E5E0\],
+[class*="border-gray-"] {
+  border-color: var(--border-main) !important;
+}
+
+/* Forms & selection fields */
+input, select, textarea {
+  background-color: var(--bg-page) !important;
+  color: var(--brand-charcoal) !important;
+  border: 1px solid var(--border-main) !important;
+  font-family: "Noto Serif JP", serif !important;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--brand-gold) !important;
+  box-shadow: 0 0 0 1px var(--brand-gold) !important;
+}
+
+/* Headings: Beautiful 135deg Gold Gradient */
+h1, h2, .text-gold-gradient {
+  font-family: "Merriweather", serif !important;
+  font-weight: 700 !important;
+  background: var(--brand-gold-gradient) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: var(--brand-gold) !important;
+}
+
+h3, h4, h5, h6, .font-serif {
+  font-family: "Merriweather", serif !important;
+  font-weight: 700 !important;
+  color: var(--brand-gold) !important;
+}
+
+/* Gray secondary text descriptions */
+.text-gray-400, 
+.text-gray-500, 
+.text-[#8A8A85],
+[class*="text-gray-400"],
+[class*="text-gray-500"],
+[class*="text-[#8A8A85]"] {
+  color: var(--muted-text) !important;
+}
+
+/* Interactive elements & hyper-styled primary actions */
+.btn-gold-gradient,
+.btn-primary, 
+button.bg-brand-navy,
+button.bg-\[\#1A1A1A\],
+button.bg-brand-gold,
+button.bg-\[\#C5A059\] {
+  background: var(--brand-gold-gradient) !important;
+  color: var(--btn-text) !important;
+  font-weight: 700 !important;
+  font-family: "Merriweather", serif !important;
+  border: none !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12) !important;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-gold-gradient:hover,
+.btn-primary:hover,
+button.bg-brand-navy:hover,
+button.bg-\[\#1A1A1A\]:hover,
+button.bg-\[\#C5A059\]:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+
+/* Child objects within primary actions get correct high-contrast label ink colors */
+.btn-gold-gradient *,
+.btn-primary *,
+button.bg-brand-navy *,
+button.bg-\[\#1A1A1A\] *,
+button.bg-\[\#C5A059\] * {
+  color: var(--btn-text) !important;
+  -webkit-text-fill-color: var(--btn-text) !important;
+  background: transparent !important;
+}
+
+/* Outlined buttons are clean transparent containers with high contrast golden borders */
+button.btn-outline,
+button.border-gray-200,
+button.border-gray-300,
+button.border-brand-border,
+button.border {
+  border: 1px solid var(--brand-gold) !important;
+  color: var(--brand-gold) !important;
+  background-color: transparent !important;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+button.btn-outline:hover,
+button.border-gray-200:hover,
+button.border-gray-300:hover,
+button.border:hover {
+  background-color: rgba(174, 134, 37, 0.08) !important;
+  color: var(--brand-navy) !important;
+}
+
+/* Tabs: Ensure pristine layout, no overlapping backgrounds, and crisp bottom borders */
+button.border-b-2 {
+  background: transparent !important;
+  border-radius: 0px !important;
+  color: var(--brand-charcoal) !important;
+  box-shadow: none !important;
+  border-bottom: 2px solid transparent !important;
+  background-color: transparent !important;
+}
+
+button.border-b-2:hover {
+  color: var(--brand-gold) !important;
+}
+
+/* Correct class identifiers for active tabs */
+button.border-b-2.border-brand-gold,
+button.border-b-2[class*="border-\[\#C5A059\]"],
+button.border-b-2[class*="border-brand-gold"],
+button.border-b-2[class*="text-[#1A1A1A]"],
+.dark button.border-b-2[class*="text-\[\#1A1A1A\]"] {
+  border-bottom: 2px solid var(--brand-gold) !important;
+  color: var(--brand-gold) !important;
+}
+
+/* Standard scroll selection profiles */
+.lg\:col-span-1 button {
+  background: transparent !important;
+  color: var(--brand-charcoal) !important;
+  box-shadow: none !important;
+}
+
+.lg\:col-span-1 button:hover {
+  background-color: rgba(174, 134, 37, 0.05) !important;
+}
+
+/* Emerald custom metrics rendering */
+.bg-emerald-50, .bg-[#F4F9F2] {
+  background-color: rgba(40, 180, 99, 0.12) !important;
+  color: #2ECC71 !important;
+  border: 1px solid rgba(40, 180, 99, 0.3) !important;
+}
+
+.text-emerald-700, .text-emerald-800, .text-teal-900 {
+  color: #2ECC71 !important;
+}
+
+/* Crimson warning states */
+.bg-rose-50, .bg-red-50 {
+  background-color: rgba(231, 76, 60, 0.12) !important;
+  color: #E74C3C !important;
+  border: 1px solid rgba(231, 76, 60, 0.3) !important;
+}
+
+.text-rose-700, .text-rose-800, .text-red-700 {
+  color: #E74C3C !important;
+}
+
+/* Beautiful custom animations list transition */
+.animate-fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
