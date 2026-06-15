@@ -14,7 +14,7 @@ interface FacilitatorDashboardProps {
   onUpdateTeam: (updatedTeam: Team) => void;
   onUpdateAllTeams?: (teams: Team[]) => void;
   sessionStarted: boolean;
-  onStartSession: () => void;
+  onStartSession: (destTab?: string) => void;
   onResetSession: () => void;
   escalationLevel: 'Normal' | 'Urgent' | 'Critical';
   onChangeEscalationLevel: (level: 'Normal' | 'Urgent' | 'Critical') => void;
@@ -1058,124 +1058,7 @@ export default function FacilitatorDashboard({
   };
 
   const injectDemoSimulationProgress = () => {
-    if (teams.length === 0) {
-      handlePrincipalDemoMode();
-      return;
-    }
-
-    const updatedTeams = teams.map((t, idx) => {
-      const salaryAllocations = [
-        { housing: 16000, food: 11000, transport: 5000, family: 6000, entertainment: 4000, emergency: 6000, savings: 3000, investments: 1000 },
-        { housing: 15000, food: 10000, transport: 6000, family: 5000, entertainment: 3000, emergency: 8000, savings: 4000, investments: 4000 },
-        { housing: 17000, food: 12000, transport: 4500, family: 5500, entertainment: 2500, emergency: 7500, savings: 5000, investments: 1000 },
-        { housing: 14000, food: 9505, transport: 5495, family: 5000, entertainment: 5000, emergency: 9000, savings: 5000, investments: 2000 },
-        { housing: 15500, food: 10500, transport: 5000, family: 5500, entertainment: 3500, emergency: 7000, savings: 4000, investments: 4000 }
-      ];
-      const alloc = salaryAllocations[idx % salaryAllocations.length];
-
-      const wealthAllocations = [
-        { emergencyFund: 240000, insurance: 160000, gold: 130000, mutualFunds: 290000, stocks: 180000 },
-        { emergencyFund: 260000, insurance: 150000, gold: 150000, mutualFunds: 310000, stocks: 130000 },
-        { emergencyFund: 200000, insurance: 200000, gold: 180000, mutualFunds: 270000, stocks: 150000 },
-        { emergencyFund: 220000, insurance: 180000, gold: 120000, mutualFunds: 330000, stocks: 155000 },
-        { emergencyFund: 250000, insurance: 150000, gold: 140000, mutualFunds: 260000, stocks: 200000 }
-      ];
-      const wealth = wealthAllocations[idx % wealthAllocations.length];
-
-      const updatedStudents = t.students.map((s, sIdx) => {
-        return {
-          ...s,
-          participationScore: Math.min(100, 85 + (sIdx * 3) + Math.floor(Math.random() * 6)),
-          confidenceScore: Math.min(100, 80 + (sIdx * 4) + Math.floor(Math.random() * 8)),
-          engagementScore: Math.min(100, 82 + (sIdx * 3) + Math.floor(Math.random() * 7)),
-          decisionsMade: 5
-        };
-      });
-
-      return {
-        ...t,
-        currentSimulationId: 'sim-05',
-        crisisHandled: true,
-        crisisRefundChoice: idx % 2 === 0 ? 'Refund' : 'Keep',
-        allocation: alloc,
-        wealthAllocation: wealth,
-        scamEvaluations: {
-          'telegram-fraud': {
-            analysis: "High promised daily yields with zero risk are classic Ponzi parameters. Unregistered advisors on Telegram are illegal and SEBI-unregistered.",
-            chosenAction: "Report" as any,
-            redFlags: ["Assured 5% Returns", "SEBI License Missing", "Encourages recruit-more-members"],
-            isCorrect: true
-          },
-          'guaranteed-doubler': {
-            analysis: "Guaranteed doubling of investment in 30 days is mathematically impossible without fraud. Lack of business model transparency is a key indicator.",
-            chosenAction: "Report" as any,
-            redFlags: ["Double within 30 days", "No physical registered headquarters"],
-            isCorrect: true
-          },
-          'p2p-lending-scam': {
-            analysis: "Promotes Peer-to-peer micro-finance but routes funds to offshore accounts. Unrecognized RBI status.",
-            chosenAction: "Decline" as any,
-            redFlags: ["Unregulated framework", "Offshore bank Routing"],
-            isCorrect: true
-          }
-        },
-        businessEvaluations: {
-          'b-01': { decision: 'Invest' as any, reasoning: "Strong historical margin expansion (38% YoY) and low capital leverage indices. Excellent competitive moat.", defended: true },
-          'b-02': { decision: 'Avoid' as any, reasoning: "Extreme debt burden with interest coverage below 1.2x. High failure risk under normal cash flow strains.", defended: true },
-          'b-03': { decision: 'Invest' as any, reasoning: "B2B SaaS model with 92% recurring revenues. Solid balance sheet cushion.", defended: true },
-          'b-04': { decision: 'Hold' as any, reasoning: "Valuation is extremely high despite strong growth. Better to monitor next quarter results closely.", defended: true },
-          'b-05': { decision: 'Avoid' as any, reasoning: "Shattered regulatory compliance records and heavy dependent client client churn.", defended: true }
-        },
-        workbook: {
-          sim1: {
-            budgetPlan: `Allocated ₹${alloc.housing.toLocaleString()} for rent, ₹${alloc.food.toLocaleString()} for healthy nutrition, ₹${alloc.family.toLocaleString()} for family care, and secured a strict ₹${alloc.emergency.toLocaleString()} emergency liquid cap.`,
-            savingsDecision: `We automated ₹${alloc.savings.toLocaleString()} directly to personal micro-savings and deposited ₹${alloc.investments.toLocaleString()} into dynamic gold options.`,
-            emergencyDecision: `Allocated ₹${alloc.emergency.toLocaleString()} to immediate physical risk protection. Keeps us safe from medical surprises.`,
-            rDifficult: "Balancing immediate discretionary spending (dining, subscription models) with core living buffers was emotionally difficult.",
-            rSurprised: "We were shocked at how small items (daily coffee runs, premium subscriptions) compound into major monthly leakage.",
-            rChange: "We will immediately cut back leisure budgets by 25% to feed the safety emergency envelope."
-          },
-          sim2: {
-            crisisResponse: `Tapped into the emergency envelope of ₹${alloc.emergency.toLocaleString()} to clear hospital medication overheads, preserving core working capital.`,
-            revisedBudget: "Reduced clothing and entertainment allocations to ₹0 for Month 2 to replenish emergency cash reserves.",
-            recoveryPlan: "Secured secondary student project gigs to earn high-margin freelance earnings to restore balance sheets.",
-            rOverlooked: "We totally overlooked physical health events. Severe illness crashes standard living budgets instantly.",
-            rAdapt: "Highly adaptive. We shifted team priorities to absolute survival items and froze all non-essential outflows."
-          },
-          sim3: {
-            scamEval: "Recognized a multi-level marketing program. Flagged high-pressure recruitment tactics and SEBI validation failures.",
-            redFlags: ["Guaranteed high monthly dividends", "Heavy focus on headhunting friends", "No genuine underlying utility product"],
-            riskNotes: "Never deploy research money into schemes offering unregistered guaranteed returns. If it sounds perfect, it is a Ponzi.",
-            rIdentify: "We recognized it by checking SEBI's caution advisory database and looking for an actual financial product.",
-            rMiss: "In private group chats, the emotional testimonials of friends making quick gains almost clouded our analytical logic."
-          },
-          sim4: {
-            allocationNotes: `Constructed a balanced ₹10 Lakh layout: ₹${wealth.emergencyFund.toLocaleString()} liquid cash, ₹${wealth.insurance.toLocaleString()} health insurance, ₹${wealth.gold.toLocaleString()} gold hedge, ₹${wealth.mutualFunds.toLocaleString()} broad indexing, and ₹${wealth.stocks.toLocaleString()} value stocks.`,
-            diversificationAnalysis: "Spanning uncorrelated asset classes (Gold vs. Equity) shields our net worth against sudden localized crashes.",
-            riskNotes: "Equity indexing provides capital compounding, whereas gold serves as a non-depreciating inflation counterweight.",
-            rChoice: "We favored broad-market mutual funds because they diversify systemic individual company risk.",
-            rWrong: "Initially we over-weighted speculative high-beta stocks, risking catastrophic drawdown during interest rate hikes."
-          },
-          sim5: {
-            companyAnalysisNotes: "Conducted a rigorous solvency and cash flow audit on 5 pitch candidates. Inspected quick ratios and operating cash indicators.",
-            investmentReasoning: "Selected tech software with 18% operating margins and a debt-to-equity ratio below 0.3. Avoided highly-leveraged retailers.",
-            portfolioDefenseNotes: "Defended the allocation based on robust liquid capital cushions, proven product-market fit, and sustainable leverage boundaries.",
-            rInvest: "Highly scalable SaaS businesses with low capital expenditures and recurring subscription revenues.",
-            rAvoid: "Avoided businesses with massive short-term current liabilities that exceed liquid cash reservoirs.",
-            rMatter: "A company's capital structure determines its resilience to survival events. Debt can leverage returns but accelerates bankruptcy crises."
-          }
-        }
-      };
-    });
-
-    if (onUpdateAllTeams) {
-      onUpdateAllTeams(updatedTeams);
-    } else {
-      updatedTeams.forEach(t => onUpdateTeam(t));
-    }
-
-    setSuccessMsg('⚡ Cohort progress successfully simulated across all 5 modules! Review insights, awards, grids, and print PDF certificates.');
-    setTimeout(() => setSuccessMsg(null), 5000);
+    handlePrincipalDemoMode();
   };
 
   const handlePrincipalDemoMode = () => {
@@ -1255,7 +1138,11 @@ export default function FacilitatorDashboard({
           engagementScore: Math.min(100, 82 + (sIdx * 3) + Math.floor(Math.random() * 7)),
           decisionsMade: 5,
           reflections: [
-            { simulationId: 'sim-02', question: 'How did you handle the unhedged debt stress?', answer: 'We decided to prioritize the emergency cushion and gold holdings so that any sudden medical bills can be paid without taking high-interest personal loans.', timestamp: new Date().toISOString() }
+            { simulationId: 'sim-01', question: 'What was your primary core budgeting philosophy?', answer: 'We balanced our fixed overheads to maintain a safety limit of at least ₹5,000 for transport and medical emergencies.', timestamp: new Date().toISOString() },
+            { simulationId: 'sim-02', question: 'How did you handle the unhedged debt stress?', answer: 'We decided to prioritize the emergency cushion and gold holdings so that any sudden medical bills can be paid without taking high-interest personal loans.', timestamp: new Date().toISOString() },
+            { simulationId: 'sim-03', question: 'How did you identify the SEBI parameters of the warning database?', answer: 'We scanned for the guaranteed 30-day payout claims which violate standard security patterns and RBI guidelines.', timestamp: new Date().toISOString() },
+            { simulationId: 'sim-04', question: 'Why did you select index mutual funds over individual equities?', answer: 'Broad indexing diversifies individual stock bankruptcy risk and provides safe liquid wealth compounding.', timestamp: new Date().toISOString() },
+            { simulationId: 'sim-05', question: 'What metrics guided your company selection?', answer: 'We audited quick ratios, operating margins above 15%, and debt-to-equity leverage metrics.', timestamp: new Date().toISOString() }
           ]
         });
       }
@@ -1348,7 +1235,7 @@ export default function FacilitatorDashboard({
     }
 
     if (!sessionStarted && onStartSession) {
-      onStartSession();
+      onStartSession('stay');
     }
 
     // Direct principal to the Report center so they see completed profiles & certificates immediately!

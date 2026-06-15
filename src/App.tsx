@@ -187,9 +187,15 @@ export default function App() {
   };
 
   // Turn session on
-  const handleStartSession = () => {
+  const handleStartSession = (destinationTab?: string) => {
     setSessionStarted(true);
-    setCurrentTab('simulations');
+    if (destinationTab === 'stay') {
+      // Do not change tab
+    } else if (destinationTab) {
+      setCurrentTab(destinationTab);
+    } else {
+      setCurrentTab('simulations');
+    }
   };
 
   // Reset all state to simulate fresh class
