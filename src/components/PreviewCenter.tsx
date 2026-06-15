@@ -21,7 +21,14 @@ import {
   UserCheck, 
   RotateCcw,
   Zap,
-  Briefcase
+  Briefcase,
+  Users,
+  Building,
+  Clock,
+  CheckCircle,
+  TrendingUp,
+  Landmark,
+  ChevronLeft
 } from 'lucide-react';
 
 interface ScenarioTemplate {
@@ -71,10 +78,24 @@ const SCENARIO_TEMPLATES: ScenarioTemplate[] = [
 ];
 
 export default function PreviewCenter() {
-  const [activeTab, setActiveTab] = useState<'previews' | 'builder'>('previews');
+  const [activeTab, setActiveTab] = useState<'partnerships' | 'previews' | 'builder'>('partnerships');
   
+  // PARTNERSHIP ONBOARDING STATES
+  const [partnerStep, setPartnerStep] = useState<1 | 2 | 3 | 4>(1);
+  const [selectedSchoolProfile, setSelectedSchoolProfile] = useState<'international' | 'cbse_elite' | 'progressive_state'>('cbse_elite');
+  const [partnerPilotSize, setPartnerPilotSize] = useState<number>(150);
+  const [partnerFormSubmitted, setPartnerFormSubmitted] = useState<boolean>(false);
+  const [partnerForm, setPartnerForm] = useState({
+    name: '',
+    email: '',
+    schoolName: '',
+    role: 'Principal',
+    message: ''
+  });
+
   // PREVIEW STATES
   const [activePreviewBlock, setActivePreviewBlock] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [previewLoopStep, setPreviewLoopStep] = useState<0 | 1 | 2 | 3 | 4 | 5>(0); // 0: Experience, 1: Discussion, 2: Decision, 3: Consequence, 4: Reflection, 5: Confidence
   
   // Preview 1 states
   const [p1Allocation, setP1Allocation] = useState<'save' | 'spend' | 'reserve' | 'balanced' | null>(null);
@@ -199,7 +220,18 @@ export default function PreviewCenter() {
         </div>
 
         {/* Tab switchers - geometric borders */}
-        <div className="flex border border-[#E5E5E0] p-1 bg-[#FBFBFA]">
+        <div className="flex border border-[#E5E5E0] p-1 bg-[#FBFBFA] flex-wrap gap-1">
+          <button
+            onClick={() => setActiveTab('partnerships')}
+            className={`px-4 py-2 text-[10px] uppercase tracking-wider font-bold transition-all border-none cursor-pointer rounded-none
+              ${activeTab === 'partnerships'
+                ? 'bg-[#1A1A1A] text-white'
+                : 'bg-transparent text-gray-600 hover:text-black hover:bg-gray-100/50'
+              }
+            `}
+          >
+            1. School Partnerships Onboarding
+          </button>
           <button
             onClick={() => setActiveTab('previews')}
             className={`px-4 py-2 text-[10px] uppercase tracking-wider font-bold transition-all border-none cursor-pointer rounded-none
@@ -209,7 +241,7 @@ export default function PreviewCenter() {
               }
             `}
           >
-            1. Institutional Preview Center
+            2. Simulation Previews
           </button>
           <button
             onClick={() => setActiveTab('builder')}
@@ -220,11 +252,489 @@ export default function PreviewCenter() {
               }
             `}
           >
-            2. Custom Scenario Builder
+            3. Scenario Authoring Lab
           </button>
         </div>
       </div>
 
+      {activeTab === 'partnerships' && (
+        <div className="bg-white border border-[#E5E5E0] p-6 md:p-10 rounded-none shadow-xs space-y-8 animate-fade-in text-[#1A1A1A]">
+          {/* Partnership Progress Stepper */}
+          <div className="border-b border-gray-100 pb-6">
+            <span className="text-[9px] uppercase tracking-widest text-[#C5A059] font-mono font-bold block mb-2">School Partnership Journey</span>
+            <div className="flex justify-between items-center max-w-2xl mx-auto flex-wrap gap-4">
+              {[
+                { step: 1, label: "Value Proposition" },
+                { step: 2, label: "Institutional Benefits" },
+                { step: 3, label: "Program Timeline" },
+                { step: 4, label: "Request Conversation" }
+              ].map((item) => (
+                <button
+                  key={item.step}
+                  onClick={() => setPartnerStep(item.step as any)}
+                  className="flex items-center space-x-2 text-left focus:outline-none bg-transparent border-none cursor-pointer"
+                >
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold font-mono transition-all
+                    ${partnerStep === item.step 
+                      ? 'bg-[#1A1A1A] text-white ring-2 ring-[#C5A059]/30 border border-[#C5A059]' 
+                      : partnerStep > item.step 
+                        ? 'bg-[#C5A059] text-white' 
+                        : 'border border-[#E5E5E0] text-gray-400 bg-white'
+                    }
+                  `}>
+                    0{item.step}
+                  </div>
+                  <div className="hidden md:block">
+                    <span className={`text-[10px] font-bold uppercase tracking-wider block leading-none
+                      ${partnerStep === item.step ? 'text-[#1A1A1A]' : 'text-gray-400'}
+                    `}>{item.label}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* STEP 1: VALUE PROPOSITION */}
+          {partnerStep === 1 && (
+            <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
+              <div className="text-center space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-widest text-[#C5A059] bg-[#F7F7F5] px-3 py-1 border border-[#E5E5E0]">PEDAGOGICAL REALITY CHECK</span>
+                <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-neutral-900 mt-2">
+                  Bridging the Abstract Competency Gap
+                </h2>
+                <p className="text-sm text-gray-500 max-w-xl mx-auto font-light leading-relaxed">
+                  Traditional classrooms prepare students to write exams. REYOU prepares them to navigate high-stakes, real-world financial consequences securely.
+                </p>
+              </div>
+
+              {/* Side-by-Side Comparison */}
+              <div className="grid md:grid-cols-2 gap-6 mt-8">
+                {/* The Traditional Approach */}
+                <div className="border border-red-100 p-6 bg-red-50/20 rounded-none relative">
+                  <div className="absolute top-0 right-0 bg-red-600 text-white text-[8px] font-mono uppercase tracking-widest font-bold px-3 py-0.5">
+                    Traditional Classroom
+                  </div>
+                  <h3 className="font-serif text-lg font-bold text-red-900 mb-4">Rote Theories</h3>
+                  <ul className="space-y-3.5 text-xs text-gray-600 leading-relaxed font-light">
+                    <li className="flex items-start gap-2">
+                      <span className="text-red-500 font-bold mt-0.5">&times;</span>
+                      <span>Passive lecturing on dry accounting equations and textbook formulas.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-red-500 font-bold mt-0.5">&times;</span>
+                      <span>Zero immediate exposure to consequence feedback loops or stress situations.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-red-500 font-bold mt-0.5">&times;</span>
+                      <span>Graded exclusively on static quiz sheets, leaving core behaviors untested.</span>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* The REYOU Experiential Archetype */}
+                <div className="border border-[#C5A059] p-6 bg-[#FCFCFB] rounded-none relative">
+                  <div className="absolute top-0 right-0 bg-[#C5A059] text-white text-[8px] font-mono uppercase tracking-widest font-bold px-3 py-0.5">
+                    REYOU Active Framework
+                  </div>
+                  <h3 className="font-serif text-lg font-bold text-[#1A1A1A] mb-4">Simulated Reality</h3>
+                  <ul className="space-y-3.5 text-xs text-gray-700 leading-relaxed font-light">
+                    <li className="flex items-start gap-2">
+                      <span className="text-emerald-500 font-bold mt-0.5 font-mono">&#10003;</span>
+                      <span>Active team allocation blocks with variable salary structures.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-emerald-500 font-bold mt-0.5 font-mono">&#10003;</span>
+                      <span>Dynamic, SEBI-mapped forensic tests with live investment shocks.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-emerald-500 font-bold mt-0.5 font-mono">&#10003;</span>
+                      <span>Collaborative boardroom defense rounds, proving capability to classroom peers.</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Cognitive engagement metrics chart */}
+              <div className="border border-[#E5E5E0] p-6 bg-[#FBFBFA]">
+                <h4 className="font-serif text-[11px] uppercase tracking-wider text-[#1A1A1A] font-bold mb-4">
+                  EVIDENCE-BASED ENGAGEMENT CURVE (REYOU VS. LECTURES)
+                </h4>
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex justify-between text-[10px] font-bold mb-1">
+                      <span>REYOU Simulation Interaction Retention</span>
+                      <span className="text-[#C5A059]">94% Retention (Continuous Active Recall)</span>
+                    </div>
+                    <div className="w-full bg-gray-100 h-2.5">
+                      <div className="bg-[#C5A059] h-2.5 w-[94%]" />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[10px] font-bold mb-1">
+                      <span>Standard Paper-Based Financial Quiz</span>
+                      <span className="text-gray-400">41% Retention (Fast After-Exam Deceleration)</span>
+                    </div>
+                    <div className="w-full bg-gray-100 h-2.5">
+                      <div className="bg-gray-400 h-2.5 w-[41%]" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-4">
+                <button
+                  onClick={() => setPartnerStep(2)}
+                  className="px-6 py-3 bg-[#1A1A1A] text-white text-[11px] uppercase tracking-widest font-bold font-mono inline-flex items-center gap-2 hover:bg-[#C5A059] transition-all cursor-pointer rounded-none"
+                >
+                  Configure Institutional Benefits <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: BENEFITS & COHORT ESTIMATOR */}
+          {partnerStep === 2 && (
+            <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
+              <div className="text-center space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-widest text-[#C5A059] bg-[#F7F7F5] px-3 py-1 border border-[#E5E5E0]">ADMINISTRATIVE HARMONY</span>
+                <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-neutral-900 mt-2">
+                  Value Pillars for School Administrators
+                </h2>
+                <p className="text-sm text-gray-500 max-w-xl mx-auto font-light leading-relaxed">
+                  We handle the logistical load so your faculty can focus completely on guiding student leadership breakthroughs.
+                </p>
+              </div>
+
+              {/* Three Pillars Grid */}
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div className="border border-[#E5E5E0] p-5 space-y-2 bg-[#FCFCFB]">
+                  <Building className="w-6 h-6 text-[#C5A059]" />
+                  <h4 className="font-serif text-sm font-bold">Zero Prep Burden</h4>
+                  <p className="text-[11px] text-gray-500 leading-relaxed font-light">
+                    Every kit arrives pre-configured. Certified facilitators deploy, moderate, and compile full reports.
+                  </p>
+                </div>
+                <div className="border border-[#E5E5E0] p-5 space-y-2 bg-[#FCFCFB]">
+                  <Award className="w-6 h-6 text-[#C5A059]" />
+                  <h4 className="font-serif text-sm font-bold">Rigorous Transcripting</h4>
+                  <p className="text-[11px] text-gray-500 leading-relaxed font-light">
+                    Each participant receives a verifiable Certificate of Capability mapped directly to OECD financial units.
+                  </p>
+                </div>
+                <div className="border border-[#E5E5E0] p-5 space-y-2 bg-[#FCFCFB]">
+                  <Users className="w-6 h-6 text-[#C5A059]" />
+                  <h4 className="font-serif text-sm font-bold">Parent Portal Reports</h4>
+                  <p className="text-[11px] text-gray-500 leading-relaxed font-light">
+                    Parents receive weekly visual progress profiles outlining student risk choices, bringing high institutional trust.
+                  </p>
+                </div>
+              </div>
+
+              {/* INTERACTIVE DEMOGRAPHICS ESTIMATOR */}
+              <div className="border border-[#E5E5E0] p-6 md:p-8 bg-[#FBFBFA] space-y-6">
+                <div>
+                  <span className="text-[8px] font-mono text-[#A58039] uppercase tracking-wider font-bold block mb-1">INTERACTIVE IMPACT CALCULATOR</span>
+                  <h3 className="font-serif text-base font-bold text-[#1A1A1A]">Estimate Cohort Integration Results</h3>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-8 items-center">
+                  <div className="space-y-4">
+                    {/* School Template Selector */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] uppercase font-bold tracking-wider text-gray-600 block">Select Institutional Profile:</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { id: 'cbse_elite', label: 'CBSE Elite' },
+                          { id: 'international', label: 'IB / CIE' },
+                          { id: 'progressive_state', label: 'Progressive' }
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            onClick={() => setSelectedSchoolProfile(opt.id as any)}
+                            className={`px-2 py-2 text-[9.5px] uppercase tracking-wider font-bold transition-all border cursor-pointer rounded-none text-center
+                              ${selectedSchoolProfile === opt.id 
+                                ? 'bg-[#1A1A1A] text-white border-[#1A1A1A]' 
+                                : 'bg-white border-[#E5E5E0] text-gray-500 hover:bg-gray-50'
+                              }
+                            `}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Pilot Student Slider */}
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-[10px] uppercase font-bold tracking-wider text-gray-600">
+                        <span>Cohort Target Student Size:</span>
+                        <span className="text-[#C5A059] font-mono">{partnerPilotSize} Students</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="50"
+                        max="800"
+                        step="10"
+                        value={partnerPilotSize}
+                        onChange={(e) => setPartnerPilotSize(parseInt(e.target.value))}
+                        className="w-full accent-[#C5A059] h-1.5 bg-gray-200 rounded-none cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Estimated output highlights */}
+                  <div className="bg-[#1A1A1A] text-white p-6 border-l-3 border-[#C5A059] grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-[8px] font-mono text-[#C5A059] uppercase block tracking-wider font-bold">REYOU LAB MODULES</span>
+                      <strong className="text-xl font-serif font-bold text-white block">6 Blocks</strong>
+                      <span className="text-[9px] text-gray-400">Step-by-step integrated program</span>
+                    </div>
+                    <div>
+                      <span className="text-[8px] font-mono text-[#C5A059] uppercase block tracking-wider font-bold">CONFIDENCE TRANSCRIPTS</span>
+                      <strong className="text-xl font-serif font-bold text-[#C5A059] block">{partnerPilotSize} Packs</strong>
+                      <span className="text-[9px] text-gray-400">Verifiable credentials issued</span>
+                    </div>
+                    <div>
+                      <span className="text-[8px] font-mono text-[#C5A059] uppercase block tracking-wider font-bold">TOTAL TRIAL CAPACITY</span>
+                      <strong className="text-xl font-serif font-bold text-white block">{(partnerPilotSize * 1.5).toFixed(0)} Students</strong>
+                      <span className="text-[9px] text-gray-400">Classroom defense rounds limit</span>
+                    </div>
+                    <div>
+                      <span className="text-[8px] font-mono text-[#C5A059] uppercase block tracking-wider font-bold">PARENT REACH</span>
+                      <strong className="text-xl font-serif font-bold text-[#C5A059] block">{partnerPilotSize * 2} Portfolios</strong>
+                      <span className="text-[9px] text-gray-400">Direct active transparent reviews</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-between pt-4">
+                <button
+                  onClick={() => setPartnerStep(1)}
+                  className="px-5 py-2.5 border border-[#E5E5E0] text-[10px] uppercase font-bold tracking-wider hover:bg-gray-50 transition-all font-mono rounded-none"
+                >
+                  &larr; Back
+                </button>
+                <button
+                  onClick={() => setPartnerStep(3)}
+                  className="px-6 py-3 bg-[#1A1A1A] text-white text-[11px] uppercase tracking-widest font-bold font-mono inline-flex items-center gap-2 hover:bg-[#C5A059] transition-all cursor-pointer rounded-none"
+                >
+                  Review Program Roadmap <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: PROGRAM TIMELINE CONTAINER */}
+          {partnerStep === 3 && (
+            <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
+              <div className="text-center space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-widest text-[#C5A059] bg-[#F7F7F5] px-3 py-1 border border-[#E5E5E0]">4-WEEK TIMELINE DEPLOYMENT</span>
+                <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-neutral-900 mt-2">
+                  Bespoke Interactive Integration Schedule
+                </h2>
+                <p className="text-sm text-gray-500 max-w-xl mx-auto font-light leading-relaxed">
+                  How standard REYOU pilot packages unfold gracefully across a standard calendar season without class disruption.
+                </p>
+              </div>
+
+              {/* Vertical Timeline list */}
+              <div className="space-y-4">
+                {[
+                  {
+                    week: "WEEK 1",
+                    title: "Classroom Launch & Boardroom setup",
+                    desc: "Student cohorts are broken down into active board segments of 5 members. Facilitator Rahul deploys initial accounts and begins salary allocation simulation cycles.",
+                    badge: "120 Min Session"
+                  },
+                  {
+                    week: "WEEK 2",
+                    title: "Income Realities & Healthcare Shocks",
+                    desc: "Deep-dives into discretionary budgets, emergency buffer isolation (First Salary and Life Happens simulations), creating defensive cash buffers.",
+                    badge: "150 Min Session"
+                  },
+                  {
+                    week: "WEEK 3",
+                    title: "Scam Audit Labs & Portfolio Setup",
+                    desc: "Uncovering online financial traps under SEBI templates and designing long-term compound systems with ₹10,00,000 mock cash assets.",
+                    badge: "150 Min Session"
+                  },
+                  {
+                    week: "WEEK 4",
+                    title: "Boardroom Defence & Verified Graduation",
+                    desc: "Investment defense panels deliver their strategic rationales directly in front of school principals. Verifiable certificates issued to digital wallets.",
+                    badge: "120 Min Graduation"
+                  }
+                ].map((timeline, idx) => (
+                  <div key={timeline.week} className="border border-[#E5E5E0] p-5 bg-[#FCFCFB] flex gap-4 md:gap-6 items-start">
+                    <div className="text-left font-mono shrink-0">
+                      <span className="text-[10px] uppercase font-bold text-[#A58039] block leading-none">{timeline.week}</span>
+                      <span className="text-[9px] bg-[#F7F7F5] border border-gray-150 px-2 py-0.5 rounded-none font-bold text-gray-400 block mt-2 text-center">Step 0{idx + 1}</span>
+                    </div>
+                    <div className="space-y-1.5 flex-1">
+                      <div className="flex justify-between items-start gap-4">
+                        <h4 className="font-serif text-sm font-bold text-[#1A1A1A]">{timeline.title}</h4>
+                        <span className="bg-[#1A1A1A] text-white text-[9px] font-mono uppercase px-2 tracking-wider py-0.5">{timeline.badge}</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 leading-relaxed font-light">{timeline.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-between pt-4">
+                <button
+                  onClick={() => setPartnerStep(2)}
+                  className="px-5 py-2.5 border border-[#E5E5E0] text-[10px] uppercase font-bold tracking-wider hover:bg-gray-50 transition-all font-mono rounded-none"
+                >
+                  &larr; Back
+                </button>
+                <button
+                  onClick={() => setPartnerStep(4)}
+                  className="px-6 py-3 bg-[#1A1A1A] text-white text-[11px] uppercase tracking-widest font-bold font-mono inline-flex items-center gap-2 hover:bg-[#C5A059] transition-all cursor-pointer rounded-none"
+                >
+                  Initiate Conversation <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: CONTACT FORM CULMINATION */}
+          {partnerStep === 4 && (
+            <div className="space-y-6 animate-fade-in max-w-2xl mx-auto">
+              <div className="text-center space-y-2">
+                <span className="text-[10px] uppercase font-bold tracking-widest text-[#C5A059] bg-[#F7F7F5] px-3 py-1 border border-[#E5E5E0]">CONVERSATION INITIATION</span>
+                <h2 className="font-serif text-2xl font-bold tracking-tight text-neutral-900 mt-2">
+                  Request Partner Dialogue
+                </h2>
+                <p className="text-xs text-gray-500 max-w-md mx-auto font-light leading-relaxed">
+                  Join continuous-learning institutions across Asia. Complete the inquiry blueprint below and our leadership facilitator will arrange a custom preview session.
+                </p>
+              </div>
+
+              {partnerFormSubmitted ? (
+                <div className="border border-emerald-200 bg-emerald-50/20 p-8 text-center space-y-4 animate-fade-in">
+                  <CheckCircle className="w-12 h-12 text-emerald-600 mx-auto" />
+                  <h4 className="font-serif text-lg font-bold text-emerald-990">Conversation Scheduled Successfully</h4>
+                  <p className="text-[11px] text-gray-600 max-w-sm mx-auto font-light leading-relaxed">
+                    Thank you, <strong>{partnerForm.name}</strong>. Our campus relationships facilitator will contact you at <strong>{partnerForm.email}</strong> within 12 business hours to share tailored trial keys for <strong>{partnerForm.schoolName}</strong>. 
+                  </p>
+                  <button
+                    onClick={() => {
+                      setPartnerFormSubmitted(false);
+                      setPartnerForm({ name: '', email: '', schoolName: '', role: 'Principal', message: '' });
+                      setPartnerStep(1);
+                    }}
+                    className="px-4 py-2 border border-emerald-300 bg-white text-[9.5px] uppercase font-bold text-emerald-800 transition-all cursor-pointer"
+                  >
+                    Configure Another Cohort Inquiry
+                  </button>
+                </div>
+              ) : (
+                <form 
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (partnerForm.name && partnerForm.email && partnerForm.schoolName) {
+                      setPartnerFormSubmitted(true);
+                    }
+                  }}
+                  className="space-y-4 border border-[#E5E5E0] p-6 md:p-8 bg-[#FCFCFB]"
+                >
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {/* Name */}
+                    <div className="space-y-1.5">
+                      <label className="text-[9.5px] uppercase font-bold tracking-wider text-gray-600 block">Contact Full Name:</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g., Dr. Ananya Sen"
+                        value={partnerForm.name}
+                        onChange={(e) => setPartnerForm(prev => ({ ...prev, name: e.target.value }))}
+                        className="w-full text-xs p-3 border border-[#E5E5E0] bg-white text-gray-750 focus:outline-none focus:border-[#C5A059] rounded-none font-sans"
+                      />
+                    </div>
+
+                    {/* Email */}
+                    <div className="space-y-1.5">
+                      <label className="text-[9.5px] uppercase font-bold tracking-wider text-gray-600 block">Institutional Email:</label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="ananya.sen@school.edu.in"
+                        value={partnerForm.email}
+                        onChange={(e) => setPartnerForm(prev => ({ ...prev, email: e.target.value }))}
+                        className="w-full text-xs p-3 border border-[#E5E5E0] bg-white text-gray-750 focus:outline-none focus:border-[#C5A059] rounded-none font-sans"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {/* School Name */}
+                    <div className="space-y-1.5">
+                      <label className="text-[9.5px] uppercase font-bold tracking-wider text-gray-600 block">Institution Name:</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g., Springdales Public School"
+                        value={partnerForm.schoolName}
+                        onChange={(e) => setPartnerForm(prev => ({ ...prev, schoolName: e.target.value }))}
+                        className="w-full text-xs p-3 border border-[#E5E5E0] bg-white text-gray-750 focus:outline-none focus:border-[#C5A059] rounded-none"
+                      />
+                    </div>
+
+                    {/* Role */}
+                    <div className="space-y-1.5">
+                      <label className="text-[9.5px] uppercase font-bold tracking-wider text-gray-600 block">Academic Role / Specialty:</label>
+                      <select
+                        value={partnerForm.role}
+                        onChange={(e) => setPartnerForm(prev => ({ ...prev, role: e.target.value }))}
+                        className="w-full text-xs p-3 border border-[#E5E5E0] bg-white text-gray-750 focus:outline-none focus:border-[#C5A059] rounded-none cursor-pointer"
+                      >
+                        <option value="Principal">School Principal / Director</option>
+                        <option value="Director">Trustee / Founder</option>
+                        <option value="Facilitator">Head of Commerce & Economics</option>
+                        <option value="Coordinator">Life Skills Coordinator</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Message */}
+                  <div className="space-y-1.5">
+                    <label className="text-[9.5px] uppercase font-bold tracking-wider text-gray-600 block">Target Cohort Scale and Message:</label>
+                    <textarea
+                      rows={3}
+                      placeholder="e.g., We plan to pilot this for 150 Grade-11 students starting late August. Please arrange custom trial dashboard tokens."
+                      value={partnerForm.message}
+                      onChange={(e) => setPartnerForm(prev => ({ ...prev, message: e.target.value }))}
+                      className="w-full text-xs p-3 border border-[#E5E5E0] bg-white text-gray-750 focus:outline-none focus:border-[#C5A059] rounded-none"
+                    />
+                  </div>
+
+                  {/* Submit Button */}
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      className="w-full py-4 bg-[#C5A059] hover:bg-[#A58039] text-white text-[11px] font-bold uppercase tracking-widest font-mono transition-all cursor-pointer rounded-none block text-center"
+                    >
+                      Submit Conversation Request &rarr;
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="flex justify-between pt-4">
+                <button
+                  onClick={() => setPartnerStep(3)}
+                  className="px-5 py-2.5 border border-[#E5E5E0] text-[10px] uppercase font-bold tracking-wider hover:bg-gray-50 transition-all font-mono rounded-none"
+                >
+                  &larr; Back
+                </button>
+              </div>
+            </div>
+          )}
+
+        </div>
+      )}
       {activeTab === 'previews' && (
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           
@@ -284,8 +794,8 @@ export default function PreviewCenter() {
             </div>
           </div>
 
-          {/* RIGHT: Selected Preview Presentation Compartment */}
-          <div className="lg:col-span-8 bg-white border border-[#E5E5E0] p-6 md:p-8 rounded-none shadow-xs space-y-6 relative">
+          {/* RIGHT: Selected Preview Presentation Compartment - 6-Stage Active Loop Stepper */}
+          <div className="lg:col-span-8 bg-white border border-[#E5E5E0] p-6 md:p-8 rounded-none shadow-xs space-y-6 relative flex flex-col justify-between min-h-[550px]">
             <span className="absolute top-5 right-6 text-[10px] font-semibold text-gray-300 font-mono">REYOU_PRE_0{activePreviewBlock}</span>
             <div className="border-b border-gray-100 pb-4">
               <span className="text-[8px] font-mono font-bold uppercase text-[#C5A059] tracking-widest block">Simulation Stage Outline</span>
@@ -298,448 +808,476 @@ export default function PreviewCenter() {
               </h2>
             </div>
 
-            {/* BLOCK 1 INTERACTIVE */}
-            {activePreviewBlock === 1 && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-[#F7F7F5] border-l-3 border-[#C5A059] p-4 text-xs italic text-gray-700 leading-relaxed font-light">
-                  "You have received your first monthly salary of <strong>₹55,000</strong>. Your teammates must allocate basic room rent, transit fuel, food, and security buffers. This interactive preview demonstrates how immediate lifestyle allocations decide tomorrow's emergency survival."
+                        {/* ACTIVE PREVIEW LOOP MAP */}
+            <div className="space-y-6 animate-fade-in flex flex-col justify-between min-h-[480px]">
+              <div className="space-y-6">
+                {/* Loop Stepper Timeline Progress Map */}
+                <div className="grid grid-cols-6 gap-1 md:gap-2 items-center text-center py-2 border-b border-gray-50">
+                  {['Experience', 'Discussion', 'Decision', 'Consequence', 'Reflection', 'Confidence'].map((label, idx) => {
+                    const isPast = previewLoopStep > idx;
+                    const isCurrent = previewLoopStep === idx;
+                    return (
+                      <div key={label} className="flex flex-col items-center">
+                        <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center text-[10px] font-bold font-mono transition-all duration-300
+                          ${isPast ? 'bg-[#C5A059] text-white font-bold' : ''}
+                          ${isCurrent ? 'bg-[#1A1A1A] text-white border border-[#C5A059] ring-2 ring-[#C5A059]/30 font-bold' : ''}
+                          ${!isPast && !isCurrent ? 'border border-[#E5E5E0] text-gray-300' : ''}
+                        `}>
+                          {idx + 1}
+                        </div>
+                        <span className={`text-[8px] uppercase tracking-wider mt-1 hidden sm:inline font-mono font-bold
+                          ${isCurrent ? 'text-[#C5A059]' : 'text-gray-400'}
+                        `}>
+                          {label}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                <div className="space-y-4">
-                  <span className="text-[10px] uppercase font-bold text-[#1A1A1A] block">1. Select your Team's Allocation Character:</span>
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    {[
-                      { id: 'save', label: "Save Aggressively", desc: "Saves ₹35,000. Rents poor room (₹7,500), low diet expenses, zero comfort allowance." },
-                      { id: 'spend', label: "Spend Aggressively", desc: "Saves ₹2,000. Rents luxury apartment (₹28,000), premium food utilities, high fashion." },
-                      { id: 'reserve', label: "Build Emergency Reserves", desc: "Saves ₹10,000 in immediate cash, ₹10,000 index, rents moderate flat (₹14,000)." },
-                      { id: 'balanced', label: "Balance Spending & Saving", desc: "Saves ₹8,000, rents clean flat (₹18,000), balanced dining & social limits." }
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        onClick={() => setP1Allocation(opt.id as any)}
-                        className={`text-left p-3 border transition-all cursor-pointer rounded-none flex flex-col justify-between
-                          ${p1Allocation === opt.id
-                            ? 'bg-slate-50 border-[#1A1A1A] ring-1 ring-[#1A1A1A]'
-                            : 'bg-white border-gray-200 hover:bg-[#FBFBFA]'
-                          }
-                        `}
-                      >
-                        <span className="font-bold text-[11px] text-[#1A1A1A]">{opt.label}</span>
-                        <p className="text-[10px] text-gray-500 font-light mt-1">{opt.desc}</p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {p1Allocation && (
-                  <div className="bg-slate-900 text-white p-5 border-l-2 border-[#C5A059] animate-fade-in space-y-2">
-                    <span className="text-[8px] font-mono text-[#C5A059] uppercase block tracking-wider font-bold">NEXT MONTH'S EMERGENCY TRIGGER</span>
-                    <strong className="text-[12px] block font-serif font-light">"An emergency family hospital co-pay expense of ₹15,000 is billed."</strong>
-                    <div className="text-[11px] text-gray-300 leading-relaxed font-light pt-1.5 border-t border-gray-800">
-                      {getP1ConsequenceText(p1Allocation)}
+                {/* ACTIVE LOOP CONTENT RENDERING */}
+                <div className="space-y-4 min-h-[220px]">
+                  {/* STAGE 0: EXPERIENCE (Narrative Trigger) */}
+                  {previewLoopStep === 0 && (
+                    <div className="space-y-4 animate-fade-in">
+                      <span className="text-[9px] uppercase tracking-wider text-[#C5A059] font-mono font-bold block">1. Immediate Real-World Experience Scenario</span>
+                      <div className="bg-[#FCFCFB] p-5 border-l-3 border-[#C5A059] space-y-3">
+                        <p className="text-xs text-gray-700 leading-relaxed font-light italic">
+                          {activePreviewBlock === 1 && "You have received your first corporate salary of ₹55,000 monthly take-home. Your teammates must allocate basic rent, food grids, social allowances, and cash cushions."}
+                          {activePreviewBlock === 2 && "Three months after establishing your budget, a sudden emergency healthcare expense strikes your family ledger. Bills total ₹35,055 with immediate settlement required."}
+                          {activePreviewBlock === 3 && "An online VIP crypto-arbitrage agent guarantees 'guaranteed 3.5% daily yields on capital allocations under fully anonymized security channels'."}
+                          {activePreviewBlock === 4 && "Your student board manages raw mock capital of ₹10,00,000 during custom high-volatility inflation and rate hike announcements."}
+                          {activePreviewBlock === 5 && "Perform a deep corporate audit stance of KwikHeal Logistics vs EcoGrid Tech Solutions, comparing current burn runways and operating flow trends."}
+                        </p>
+                        <div className="text-[10px] font-mono text-gray-450 uppercase tracking-widest pt-2 border-t border-gray-100 flex justify-between">
+                          <span>CONTEXT: METRO MUMBAI ENVIRONMENT</span>
+                          <span>SHOCK INTENSITY: LEVEL 0{activePreviewBlock}</span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <div className="border-t border-gray-100 pt-5 space-y-3">
-                  <div className="bg-[#FCFCFB] border border-[#E5E5E0] p-4">
-                    <span className="text-[8px] font-mono uppercase text-[#A58039] font-bold block mb-1">Standard Academic Focus Outline</span>
-                    <p className="text-[11px] text-[#1A1A1A] font-semibold">How would your team balance today's lifestyle with tomorrow's uncertainty?</p>
-                    <p className="text-[10px] text-gray-500 mt-2 font-light leading-relaxed">
-                      <strong>Target Learning Outcome:</strong> Understanding take-home boundaries, direct overhead costs, and shielding discretionary cash reserve limits before debt compounds.
-                    </p>
-                  </div>
+                  {/* STAGE 1: DISCUSSION (Guided dialogues Dialogue Panel) */}
+                  {previewLoopStep === 1 && (
+                    <div className="space-y-4 animate-fade-in">
+                      <span className="text-[9px] uppercase tracking-wider text-[#C5A059] font-mono font-bold block">2. Guided Debate & Role Discussion</span>
+                      <div className="space-y-3.5 flex flex-col">
+                        {activePreviewBlock === 1 && (
+                          <>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-[#1A1A1A] space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-[#A58039] block">Lead Allocator (Pratham, 21):</strong>
+                              <p className="text-xs text-gray-650 font-light">"Our first salary represents our career entry. We should allocate ₹28,000 to a premium Bandra shared flat so our professional network remains elite."</p>
+                            </div>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-gray-300 space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-gray-500 block">Risk Officer (Ananya, 22):</strong>
+                              <p className="text-xs text-gray-650 font-light">"Wait! Spending over 50% of take-home on fixed rent leaves zero margins for cash buffers or transport emergencies. This is structural debt-trap vulnerability."</p>
+                            </div>
+                          </>
+                        )}
+                        {activePreviewBlock === 2 && (
+                          <>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-[#1A1A1A] space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-[#A58039] block">Facilitator (Rahul):</strong>
+                              <p className="text-xs text-gray-650 font-light">"In our simulation engine, debt does not operate in a vacuum. Unsecured finance triggers aggressive compounding that locks future margins."</p>
+                            </div>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-gray-300 space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-gray-500 block">Finance Officer (Karan, 21):</strong>
+                              <p className="text-xs text-gray-650 font-light">"Do we sell our compounding mutual fund positions to clear the hospital expense, or does a dedicated liquid offset cushion our investments?"</p>
+                            </div>
+                          </>
+                        )}
+                        {activePreviewBlock === 3 && (
+                          <>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-[#1A1A1A] space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-[#A58039] block">Classroom Optimist:</strong>
+                              <p className="text-xs text-gray-650 font-light">"Others are posting active payout screenshots on Telegram communities daily! We can initiate with just ₹5,000 and pull out our capital early."</p>
+                            </div>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-gray-300 space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-gray-500 block">Audit Lead (Shreya, 22):</strong>
+                              <p className="text-xs text-gray-650 font-light">"Guaranteed returns defy basic financial formulas. Under SEBI criteria, look at the anonymity of the founders and lack of registered corporate licenses."</p>
+                            </div>
+                          </>
+                        )}
+                        {activePreviewBlock === 4 && (
+                          <>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-[#1A1A1A] space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-[#A58039] block">Growth Lead:</strong>
+                              <p className="text-xs text-gray-650 font-light">"Stocks are in a strong expansion phase! Let's allocate 80% to technology equities. Broad diversification only dilutes returns during clean runs."</p>
+                            </div>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-gray-300 space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-gray-500 block">Defensive Auditor:</strong>
+                              <p className="text-xs text-gray-655 font-light">"But a single sector correction will trigger massive drawdowns. We need physical hedge classes like sovereign gold to shield our principal."</p>
+                            </div>
+                          </>
+                        )}
+                        {activePreviewBlock === 5 && (
+                          <>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-[#1A1A1A] space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-[#A58039] block">Corporate Presenter:</strong>
+                              <p className="text-xs text-gray-650 font-light">"KwikHeal is growing revenues at 112%, but operating burn stands at ₹6,00,000 monthly. EcoGrid delivers lower growth but retains robust self-sustaining profit reserves."</p>
+                            </div>
+                            <div className="bg-slate-50 p-3.5 border border-l-2 border-gray-300 space-y-1">
+                              <strong className="text-[10px] uppercase font-mono text-gray-500 block">Board Auditor:</strong>
+                              <p className="text-xs text-gray-650 font-light">"If market liquidity shrinks, cash-combustion companies will face immediate valuation cuts or dilutive refinancing rounds."</p>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STAGE 2: DECISION (Select binding paths) */}
+                  {previewLoopStep === 2 && (
+                    <div className="space-y-4 animate-fade-in font-sans">
+                      <span className="text-[9px] uppercase tracking-wider text-[#C5A059] font-mono font-bold block">3. Commit your Tactical Simulation Decision</span>
+                      
+                      {/* Render specific simulation choices */}
+                      {activePreviewBlock === 1 && (
+                        <div className="grid sm:grid-cols-2 gap-3 pb-3">
+                          {[
+                            { id: 'reserve', label: "Balanced Buffer Path", desc: "Spend Rent ₹16,000; Reserve Cushion ₹15,000. Balance safety and room comfort." },
+                            { id: 'spend', label: "High Rent / Present Bias", desc: "Spend Luxury Rent ₹28,000; Reserve Cushion ₹2,000. Prioritize instant comfort." }
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              onClick={() => setP1Allocation(opt.id as any)}
+                              className={`p-4 border text-left rounded-none cursor-pointer transition-all flex flex-col justify-between h-28
+                                ${p1Allocation === opt.id 
+                                  ? 'bg-slate-50 border-[#1A1A1A] ring-1 ring-[#1A1A1A]' 
+                                  : 'bg-white border-gray-200 hover:bg-[#FBFBFA]'
+                                }
+                              `}
+                            >
+                              <span className="font-bold text-xs text-[#1A1A1A]">{opt.label}</span>
+                              <p className="text-[10px] text-gray-500 mt-1 font-light leading-snug">{opt.desc}</p>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {activePreviewBlock === 2 && (
+                        <div className="grid sm:grid-cols-2 gap-3 pb-3">
+                          {[
+                            { id: 'available', label: "Liquid Buffer Settlement", desc: "Settle healthcare co-payment directly from pre-funded ₹40,050 emergency cache." },
+                            { id: 'missing', label: "Overdraft Personal Loan", desc: "Rely on short-term unsecured card lines at 2.5% monthly compound fee." }
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              onClick={() => setP2EmergencyMode(opt.id as any)}
+                              className={`p-4 border text-left rounded-none cursor-pointer transition-all flex flex-col justify-between h-28
+                                ${p2EmergencyMode === opt.id 
+                                  ? 'bg-slate-50 border-[#1A1A1A] ring-1 ring-[#1A1A1A]' 
+                                  : 'bg-white border-gray-200 hover:bg-[#FBFBFA]'
+                                }
+                              `}
+                            >
+                              <span className="font-bold text-xs text-[#1A1A1A]">{opt.label}</span>
+                              <p className="text-[10px] text-gray-500 mt-1 font-light leading-snug">{opt.desc}</p>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {activePreviewBlock === 3 && (
+                        <div className="space-y-3 pb-3 font-sans">
+                          <label className="text-[10px] uppercase font-bold tracking-wider text-gray-500">Expose fraud flags to activate pathway:</label>
+                          <div className="grid sm:grid-cols-2 gap-3">
+                            {[
+                              { key: 'flag1', label: "Guaranteed 3.5% Daily Yield", desc: "Audit: High-frequency compounding claims of guaranteed payouts are structurally impossible." },
+                              { key: 'flag2', label: "Anonymized Deposit Addresses", desc: "Audit: Non-traceable routing bypasses certified banking rails and regulatory logs." }
+                            ].map((flag) => {
+                              const isClicked = p3ClickedFlags[flag.key];
+                              return (
+                                <button
+                                  key={flag.key}
+                                  onClick={() => setP3ClickedFlags(prev => ({ ...prev, [flag.key]: !prev[flag.key] }))}
+                                  className={`p-3 border text-left transition-all cursor-pointer rounded-none flex items-start gap-2.5 h-24
+                                    ${isClicked 
+                                      ? 'bg-red-50 border-red-400 text-red-900 ring-1 ring-red-400 font-bold' 
+                                      : 'bg-white border-gray-200 hover:bg-gray-50'
+                                    }
+                                  `}
+                                >
+                                  <ShieldAlert className={`w-4 h-4 shrink-0 mt-0.5 ${isClicked ? 'text-red-655' : 'text-gray-400'}`} />
+                                  <div>
+                                    <span className="font-bold text-[11px] block">{flag.label}</span>
+                                    <span className="text-[9.5px] opacity-80 block lg:line-clamp-2 mt-0.5 leading-snug font-light">{flag.desc}</span>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {activePreviewBlock === 4 && (
+                        <div className="space-y-4 pb-3 font-sans">
+                          <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 border border-[#E5E5E0]">
+                            <div>
+                              <label className="text-[9px] uppercase font-bold text-gray-500">Asset Class Allocation Split:</label>
+                              <div className="grid grid-cols-4 gap-1.5 items-center mt-2">
+                                {['reserve', 'gold', 'funds', 'stocks'].map((key) => {
+                                  const labels: Record<string, string> = { reserve: 'Cash', gold: 'Gold', funds: 'Index', stocks: 'Equities' };
+                                  return (
+                                    <div key={key} className="text-center">
+                                      <span className="text-[8px] font-mono block uppercase text-gray-400 font-semibold">{labels[key]}</span>
+                                      <input
+                                        type="number"
+                                        min="10"
+                                        max="80"
+                                        step="5"
+                                        value={p4AllocValues[key as keyof typeof p4AllocValues] || 25}
+                                        onChange={(e) => handleP4ValueChange(key as any, parseInt(e.target.value) || 20)}
+                                        className="w-full text-center border text-[11px] py-1 border-gray-300 font-mono focus:outline-none focus:border-[#C5A059]"
+                                      />
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                            <div className="flex flex-col justify-center items-center bg-[#1A1A1A] text-white p-3">
+                              <span className="text-[9px] font-mono text-[#C5A059] uppercase tracking-wider font-bold">TOTAL CAPITAL</span>
+                              <strong className="text-base font-serif font-bold text-white tracking-wider">₹10,00,000</strong>
+                              <span className="text-[8px] text-gray-400">Standard portfolio split applied</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {activePreviewBlock === 5 && (
+                        <div className="grid grid-cols-3 gap-3 pb-3">
+                          {[
+                            { id: 'invest', label: "INVEST", desc: "Allocate maximum capital to growth trendlines." },
+                            { id: 'hold', label: "HOLD", desc: "Decline short term bets, hold cash positions." },
+                            { id: 'avoid', label: "AVOID", desc: "Refuse allocation due to operating burn metrics." }
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              onClick={() => setP5Decision(opt.id as any)}
+                              className={`p-3 border text-center transition-all cursor-pointer rounded-none flex flex-col items-center justify-center min-h-[70px]
+                                ${p5Decision === opt.id 
+                                  ? 'bg-[#1A1A1A] text-white border-[#1A1A1A] font-bold' 
+                                  : 'bg-white border-[#E5E5E0] text-gray-605 hover:bg-gray-50'
+                                }
+                              `}
+                            >
+                              <span className="text-[10px] uppercase tracking-wider font-bold block">{opt.label}</span>
+                              <span className="text-[8px] mt-1 text-gray-400 hidden md:block leading-snug">{opt.desc}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="text-center py-1">
+                        <p className="text-[9px] text-[#A58039] italic font-medium">Select an option above, then click 'Next Stage' to monitor the consequential reactions.</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STAGE 3: CONSEQUENCE (Variable feedback loop) */}
+                  {previewLoopStep === 3 && (
+                    <div className="space-y-4 animate-fade-in font-sans">
+                      <span className="text-[9px] uppercase tracking-wider text-[#C5A059] font-mono font-bold block">4. Consequence Pathway Output</span>
+                      
+                      <div className="bg-neutral-900 text-white p-5 border-l-3 border-[#C5A059] space-y-3">
+                        <div className="flex justify-between text-[8px] font-mono text-[#C5A059]">
+                          <span>SIMULATION SYSTEM EVENT DETECTED</span>
+                          <span>RESOLVENT: COMPLETE</span>
+                        </div>
+
+                        {activePreviewBlock === 1 && (
+                          <div>
+                            {p1Allocation === 'reserve' ? (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Balanced Buffer Pathway:</strong> Your pre-allocated family unexpected healthcare emergency buffer of ₹15,000 co-payment covers the bill seamlessly. You bypass unsecured heavy card debts!
+                              </p>
+                            ) : (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Overhead Overhead Overdraft:</strong> Unexpected healthcare emergency bills ₹15,000. Lacking reserves, you trigger instant personal credit lines compounding at 2.5% monthly.
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {activePreviewBlock === 2 && (
+                          <div>
+                            {p2EmergencyMode === 'available' ? (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Resilient Buffer Settlement:</strong> The healthcare shock is cleared seamlessly. Daily compounding remains positive. No asset liquidated prematurely.
+                              </p>
+                            ) : (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Debt Spiral Engaged:</strong> Lacking cash offsets, you default to short term loans. Monthly repayments consume 20% of subsequent budget allowances.
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {activePreviewBlock === 3 && (
+                          <div>
+                            {p3ClickedFlags.flag1 && p3ClickedFlags.flag2 ? (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Audited Security:</strong> Forensic red flags recognized successfully. You withheld deposits. 12 days later, the anonymous crypto arbitrage engine pulls the plug, saving ₹10,000 of cohort capital.
+                              </p>
+                            ) : (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Captive Capital Loss:</strong> You bypassed compliance check protocols to extract initial yields. You transfer ₹5,000; the anonymous wallet blocks communication immediately.
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {activePreviewBlock === 4 && (
+                          <div>
+                            {p4AllocValues.stocks > 40 ? (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>High Concentration Squeeze:</strong> High market correction triggers drop. Stocks lose 24% of value. Lacking gold anchors, your total portfolio experiences ₹1,80,000 unbuffered drawdown shock.
+                              </p>
+                            ) : (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Diversified Asset Balance:</strong> Stock markets contract, but your sovereign gold holdings surge by 15% and cash preserves liquidity. Drawdown is capped at just 4.2%.
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {activePreviewBlock === 5 && (
+                          <div>
+                            {p5Decision === 'avoid' ? (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Prudent Hold Stance:</strong> High macroeconomic rate hikes strike early. Institutional venture capital dries up, causing KwikHeal's operations backline to fail. Capital preserved.
+                              </p>
+                            ) : (
+                              <p className="text-xs text-gray-300 leading-relaxed font-light">
+                                <strong>Venture Downround Squeeze:</strong> Refinancing constraints hit KwikHeal. They undergo emergency 80% downround dilution or freeze core shipping lanes.
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Visual Graphic representation */}
+                        <div className="border-t border-gray-800 pt-3 flex gap-4 items-center">
+                          <span className="text-[8px] font-mono uppercase text-gray-400">Balance sheet stability:</span>
+                          <div className="flex-1 bg-gray-800 h-2">
+                            <div className={`h-2 transition-all duration-500
+                              ${activePreviewBlock === 1 && p1Allocation === 'reserve' ? 'bg-emerald-500 w-[85%]' : ''}
+                              ${activePreviewBlock === 1 && p1Allocation !== 'reserve' ? 'bg-red-500 w-[30%]' : ''}
+                              ${activePreviewBlock === 2 && p2EmergencyMode === 'available' ? 'bg-emerald-500 w-[90%]' : ''}
+                              ${activePreviewBlock === 2 && p2EmergencyMode !== 'available' ? 'bg-red-500 w-[35%]' : ''}
+                              ${activePreviewBlock === 3 && p3ClickedFlags.flag1 && p3ClickedFlags.flag2 ? 'bg-emerald-500 w-[95%]' : ''}
+                              ${activePreviewBlock === 3 && !(p3ClickedFlags.flag1 && p3ClickedFlags.flag2) ? 'bg-red-500 w-[20%]' : ''}
+                              ${activePreviewBlock === 4 && p4AllocValues.stocks <= 40 ? 'bg-emerald-500 w-[80%]' : ''}
+                              ${activePreviewBlock === 4 && p4AllocValues.stocks > 40 ? 'bg-red-500 w-[45%]' : ''}
+                              ${activePreviewBlock === 5 && p5Decision === 'avoid' ? 'bg-emerald-500 w-[85%]' : ''}
+                              ${activePreviewBlock === 5 && p5Decision !== 'avoid' ? 'bg-red-500 w-[40%]' : ''}
+                            `} />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STAGE 4: REFLECTION (Life prompts) */}
+                  {previewLoopStep === 4 && (
+                    <div className="space-y-4 animate-fade-in font-sans">
+                      <span className="text-[9px] uppercase tracking-wider text-[#C5A059] font-mono font-bold block">5. Active Classroom Discussion Reflection</span>
+                      <div className="bg-[#FCFCFB] p-5 border border-l-3 border-[#C5A059] space-y-3">
+                        <p className="text-xs font-bold font-serif text-[#1A1A1A] leading-relaxed">
+                          {activePreviewBlock === 1 && "Why is immediate fixed overhead inflation (housing rent comfort bias) considered a direct impediment to compounding wealth?"}
+                          {activePreviewBlock === 2 && "How can a student cleanly decouple emergency cash pools from high-yielding speculative asset portfolios?"}
+                          {activePreviewBlock === 3 && "Which core psychological vulnerabilities make intelligent students overlook massive regulatory red flags?"}
+                          {activePreviewBlock === 4 && "Why does diversification provide an absolute advantage across economic cycles?"}
+                          {activePreviewBlock === 5 && "Explain the operational role of balance-sheet runway times during interest rate hikes."}
+                        </p>
+                        <p className="text-[11px] text-gray-500 font-light leading-relaxed font-sans font-medium">
+                          Rahul prompts teams to log answers in student logbooks, proving academic rigor rather than guesswork.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STAGE 5: CONFIDENCE (Capability Outcome Badge) */}
+                  {previewLoopStep === 5 && (
+                    <div className="space-y-4 animate-fade-in text-center py-6">
+                      <div className="inline-flex p-3 bg-slate-50 border border-[#C5A059] rounded-none mb-4 font-bold">
+                        {activePreviewBlock === 1 && <Lock className="w-8 h-8 text-[#C5A059]" />}
+                        {activePreviewBlock === 2 && <ShieldCheck className="w-8 h-8 text-[#C5A059]" />}
+                        {activePreviewBlock === 3 && <UserCheck className="w-8 h-8 text-[#C5A059]" />}
+                        {activePreviewBlock === 4 && <Layers className="w-8 h-8 text-[#C5A059]" />}
+                        {activePreviewBlock === 5 && <Award className="w-8 h-8 text-[#C5A059]" />}
+                      </div>
+
+                      <div className="max-w-md mx-auto space-y-2">
+                        <span className="text-[8px] font-mono text-[#C5A059] uppercase tracking-widest font-bold block">VERIFIABLE LEARNING CONFIDENCE STATUS</span>
+                        <h3 className="font-serif text-lg font-bold text-[#1A1A1A] uppercase tracking-wider">
+                          {activePreviewBlock === 1 && "Take-Home Fixed Allocation Guard"}
+                          {activePreviewBlock === 2 && "Defensive Emergency Buffer Shield"}
+                          {activePreviewBlock === 3 && "SEBI-Heuristic Fraud Forensic Audit"}
+                          {activePreviewBlock === 4 && "Dynamic Portfolio Core Broad Weighting"}
+                          {activePreviewBlock === 5 && "Relational Corporate Balance Due Diligence"}
+                        </h3>
+                        <p className="text-[11px] text-gray-500 font-light leading-relaxed font-sans">
+                          Rather than checking simple scores, REYOU certifies that cohorts have successfully answered dynamic live event shocks and explained their decisions under peer review panels.
+                        </p>
+                      </div>
+
+                      <div className="pt-6 flex justify-center gap-3">
+                        <button
+                          onClick={() => {
+                            setActiveTab('partnerships');
+                            setPartnerStep(4);
+                          }}
+                          className="px-6 py-3 bg-[#1A1A1A] hover:bg-[#C5A059] text-white text-[10px] uppercase font-bold tracking-widest font-mono transition-all rounded-none cursor-pointer font-bold"
+                        >
+                          Request School Trial Dashboard &rarr;
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
-            )}
 
-            {/* BLOCK 2 INTERACTIVE */}
-            {activePreviewBlock === 2 && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-[#F7F7F5] border-l-3 border-[#C5A059] p-4 text-xs italic text-gray-700 leading-relaxed font-light">
-                  "Three months after creating your budget, an unexpected medical expense occurs." 
-                  Evaluating consequence pipelines teaches students that a financial shock is either absorbed seamlessly by buffers or multiplied aggressively by structural high-interest loan cycles.
-                </div>
+              {/* Stepper Navigation Buttons */}
+              <div className="pt-6 border-t border-gray-150 flex justify-between items-center bg-white mt-auto">
+                <button
+                  disabled={previewLoopStep === 0}
+                  onClick={() => setPreviewLoopStep(prev => (prev - 1) as any)}
+                  className={`px-4 py-2 text-[10px] uppercase tracking-wider font-bold border transition-all rounded-none font-mono flex items-center gap-1
+                    ${previewLoopStep === 0 
+                      ? 'border-gray-200 text-gray-300 bg-gray-50 cursor-not-allowed' 
+                      : 'border-[#E5E5E0] text-gray-655 hover:bg-gray-50 cursor-pointer'
+                    }
+                  `}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Prev Stage
+                </button>
 
-                <div className="space-y-4">
-                  <span className="text-[10px] uppercase font-bold text-[#1A1A1A] block">Compare Emergency Preparedness Profiles:</span>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    
-                    {/* Buffer Available */}
-                    <div 
-                      onClick={() => setP2EmergencyMode('available')}
-                      className={`p-4 border cursor-pointer transition-all rounded-none space-y-2 relative
-                        ${p2EmergencyMode === 'available'
-                          ? 'bg-[#EBF7EE] border-emerald-500 ring-1 ring-emerald-500'
-                          : 'bg-white border-gray-200 hover:border-emerald-300'
-                        }
-                      `}
-                    >
-                      <div className="flex justify-between items-center pb-1 border-b border-gray-100">
-                        <span className="font-bold text-[11px] uppercase tracking-wider text-emerald-800">1. Emergency Fund Available</span>
-                        <span className="bg-emerald-100 text-emerald-800 text-[8px] font-mono px-2 py-0.5 rounded-none font-bold">₹15,000 Saved</span>
-                      </div>
-                      <p className="text-[10px] text-gray-600 font-light leading-relaxed">
-                        The team limited past leisure outings to preserve liquid capital. Ready to settle the immediate bill on day one.
-                      </p>
-                    </div>
+                <span className="text-[9px] font-mono text-gray-450 font-semibold">STAGE {previewLoopStep + 1} OF 6</span>
 
-                    {/* Buffer Missing */}
-                    <div 
-                      onClick={() => setP2EmergencyMode('missing')}
-                      className={`p-4 border cursor-pointer transition-all rounded-none space-y-2 relative
-                        ${p2EmergencyMode === 'missing'
-                          ? 'bg-[#FDF2F2] border-red-500 ring-1 ring-red-500'
-                          : 'bg-white border-gray-200 hover:border-red-300'
-                        }
-                      `}
-                    >
-                      <div className="flex justify-between items-center pb-1 border-b border-gray-100">
-                        <span className="font-bold text-[11px] uppercase tracking-wider text-red-800">2. Emergency Fund Missing</span>
-                        <span className="bg-red-100 text-red-800 text-[8px] font-mono px-2 py-0.5 rounded-none font-bold">₹0 Saved</span>
-                      </div>
-                      <p className="text-[10px] text-gray-600 font-light leading-relaxed">
-                        The team overpaid for immediate lifestyle flats, believing emergencies do not occur within regional timelines.
-                      </p>
-                    </div>
-
-                  </div>
-                </div>
-
-                {p2EmergencyMode && (
-                  <div className="bg-slate-900 text-white p-5 border-l-2 border-[#C5A059] animate-fade-in space-y-2">
-                    <span className="text-[8px] font-mono text-[#C5A059] uppercase block tracking-wider font-bold">REALISTIC OUTCOME PATHWAY</span>
-                    <strong className="text-[11px] font-serif block font-light text-gray-300">
-                      {getP2ConsequenceText(p2EmergencyMode)}
-                    </strong>
-                  </div>
-                )}
-
-                <div className="border-t border-gray-100 pt-5 space-y-3">
-                  <div className="bg-[#FCFCFB] border border-[#E5E5E0] p-4">
-                    <span className="text-[8px] font-mono uppercase text-[#A58039] font-bold block mb-1">Standard Academic Focus Outline</span>
-                    <p className="text-[11px] text-[#1A1A1A] font-semibold">What financial protections should be planned before a crisis occurs?</p>
-                    <p className="text-[10px] text-gray-500 mt-2 font-light leading-relaxed">
-                      <strong>Target Learning Outcome:</strong> Decoupling long-term investments from immediate liquid emergency pools. Highlighting how sudden cost shocks force high-interest debt cycles.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* BLOCK 3 INTERACTIVE */}
-            {activePreviewBlock === 3 && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-[#F7F7F5] border-l-3 border-[#C5A059] p-4 text-xs italic text-gray-700 leading-relaxed font-light">
-                  "Students audit online investment advertisements using objective financial forensics under SEBI directives, rather than guess-work." 
-                  Interact below by clicking on different areas to isolate and expose active red flags.
-                </div>
-
-                <div className="bg-[#1A1A1A] text-white p-6 border-2 border-red-500 rounded-none relative overflow-hidden font-sans space-y-4">
-                  <div className="absolute top-2 right-2 bg-red-600 text-white text-[8px] uppercase font-mono tracking-widest font-bold px-2 py-0.5">
-                    RECRUITMENT VIP
-                  </div>
-                  
-                  <span className="text-[#C5A059] font-mono text-[9px] block tracking-wide font-bold">INVESTMENT ADVERTISEMENT EXAMINER</span>
-                  
-                  {/* Flag 1 */}
-                  <div 
-                    onClick={() => setP3ClickedFlags(prev => ({ ...prev, flag1: true }))}
-                    className={`border border-dotted p-3 cursor-pointer transition-all
-                      ${p3ClickedFlags.flag1 
-                        ? 'border-red-500 bg-red-950/20' 
-                        : 'border-white/30 hover:border-yellow-400'
+                {previewLoopStep < 5 ? (
+                  <button
+                    onClick={() => {
+                      if (previewLoopStep === 2) {
+                        if (activePreviewBlock === 1 && !p1Allocation) setP1Allocation('reserve');
+                        if (activePreviewBlock === 3 && !p3ClickedFlags.flag1) setP3ClickedFlags({ flag1: true, flag2: true });
+                        if (activePreviewBlock === 5 && !p5Decision) setP5Decision('avoid');
                       }
-                    `}
+                      setPreviewLoopStep(prev => (prev + 1) as any);
+                    }}
+                    className="px-5 py-2.5 bg-[#1A1A1A] hover:bg-[#C5A059] text-white text-[10px] uppercase tracking-widest font-bold transition-all rounded-none cursor-pointer font-mono flex items-center gap-1.5"
                   >
-                    <div className="flex justify-between items-center text-[10px] text-yellow-500 font-bold uppercase tracking-wider">
-                      <span>✓ Fixed Yield Guarantee</span>
-                      {p3ClickedFlags.flag1 && <span className="text-red-500 text-[8px] bg-red-900/40 px-1 font-mono">RED FLAG UNCOVERED</span>}
-                    </div>
-                    <h4 className="font-serif text-base font-bold text-white mt-1">"ArbitrageAlgo VIP Neural Pool — 2% Guaranteed Daily Returns!"</h4>
-                    <p className="text-[9px] text-gray-300 font-light font-mono leading-none mt-1">Double your capital in under 50 cycles with our secret algorithmic script.</p>
-                    {p3ClickedFlags.flag1 && (
-                      <em className="text-[9px] text-red-300 block mt-2 leading-relaxed">
-                        Red Flag Heuristic: Guaranteed return contracts on standard equity structures violate capital market physical laws. High yields require high variance.
-                      </em>
-                    )}
-                  </div>
-
-                  {/* Flag 2 */}
-                  <div 
-                    onClick={() => setP3ClickedFlags(prev => ({ ...prev, flag2: true }))}
-                    className={`border border-dotted p-3 cursor-pointer transition-all
-                      ${p3ClickedFlags.flag2 
-                        ? 'border-red-500 bg-red-950/20' 
-                        : 'border-white/30 hover:border-yellow-400'
-                      }
-                    `}
-                  >
-                    <div className="flex justify-between items-center text-[10px] text-yellow-500 font-bold uppercase tracking-wider font-mono">
-                      <span>✓ Multi-Level Referral Commissions</span>
-                      {p3ClickedFlags.flag2 && <span className="text-red-500 text-[8px] bg-red-900/40 px-1 font-mono">RED FLAG UNCOVERED</span>}
-                    </div>
-                    <p className="text-[10px] text-gray-300 mt-1">"Earn an extra 10% cash payout multiplier immediately for each peer group or business cohort you recruit into our VIP pool."</p>
-                    {p3ClickedFlags.flag2 && (
-                      <em className="text-[9px] text-red-300 block mt-2 leading-relaxed">
-                        Red Flag Heuristic: Ponzi architecture indicator. Systems that recruit users by financing payouts from incoming capital rather than underlying transactions.
-                      </em>
-                    )}
-                  </div>
-
-                  {/* Flag 3 */}
-                  <div 
-                    onClick={() => setP3ClickedFlags(prev => ({ ...prev, flag3: true }))}
-                    className={`border border-dotted p-3 cursor-pointer transition-all
-                      ${p3ClickedFlags.flag3 
-                        ? 'border-red-500 bg-red-950/20' 
-                        : 'border-white/30 hover:border-yellow-400'
-                      }
-                    `}
-                  >
-                    <div className="flex justify-between items-center text-[10px] text-yellow-500 font-bold uppercase tracking-wider font-mono">
-                      <span>✓ Regulatory Void Registration</span>
-                      {p3ClickedFlags.flag3 && <span className="text-red-500 text-[8px] bg-red-900/40 px-1 font-mono">RED FLAG UNCOVERED</span>}
-                    </div>
-                    <p className="text-[10px] text-gray-300 mt-1">"We are completely autonomous. Our ledger runs from offshore accounts in international neutral regions to bypass local SEBI or RBI audit constraints."</p>
-                    {p3ClickedFlags.flag3 && (
-                      <em className="text-[9px] text-red-300 block mt-2 leading-relaxed">
-                        Red Flag Heuristic: Serious lack of accredited legal structure. No SEBI registration represents high risk and legal vulnerability under local retail investor regulations.
-                      </em>
-                    )}
-                  </div>
-                </div>
-
-                <div className="text-center font-mono text-[9px] text-gray-400">
-                  {Object.keys(p3ClickedFlags).length} / 3 Red Flags Exposed. The preview ends before committing capital.
-                </div>
-
-                <div className="border-t border-gray-100 pt-5 space-y-3">
-                  <div className="bg-[#FCFCFB] border border-[#E5E5E0] p-4">
-                    <span className="text-[8px] font-mono uppercase text-[#A58039] font-bold block mb-1">Standard Academic Focus Outline</span>
-                    <p className="text-[11px] text-[#1A1A1A] font-semibold">What evidence would you require before trusting this opportunity?</p>
-                    <p className="text-[10px] text-gray-500 mt-2 font-light leading-relaxed">
-                      <strong>Target Learning Outcome:</strong> Exposing algorithmic scams, testing for SEBI certifications, evaluating true cash structures, and mastering defense justifications.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* BLOCK 4 INTERACTIVE */}
-            {activePreviewBlock === 4 && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-[#F7F7F5] border-l-3 border-[#C5A059] p-4 text-xs italic text-gray-700 leading-relaxed font-light">
-                  "You have <strong>₹10,00,000</strong> to allocate across multiple asset classes." This interactive preview illustrates the core concept of investment concentration risk. Adjust the sliders below to balance your distribution.
-                </div>
-
-                <div className="bg-[#F7F7F5] p-5 border border-gray-150 space-y-4 rounded-none font-sans">
-                  
-                  <div className="flex justify-between items-center border-b border-gray-200 pb-2">
-                    <span className="text-[10px] font-bold text-gray-700 uppercase tracking-wider">Multi-Asset Allocation Pool</span>
-                    <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-none
-                      ${calculateP4Total() === 100 
-                        ? 'bg-emerald-100 text-emerald-800' 
-                        : 'bg-red-100 text-red-800'
-                      }
-                    `}>
-                      Total Classified: {calculateP4Total()}% / 100%
-                    </span>
-                  </div>
-
-                  <div className="space-y-4">
-                    {/* Reserve */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs font-mono">
-                        <span>1. Liquid Emergency Cash Buffer (Min 5%)</span>
-                        <span className="font-bold">{p4AllocValues.reserve}% (₹{p4AllocValues.reserve * 10000})</span>
-                      </div>
-                      <input 
-                        type="range" min="0" max="100" step="5"
-                        value={p4AllocValues.reserve}
-                        onChange={(e) => handleP4ValueChange('reserve', parseInt(e.target.value))}
-                        className="w-full accent-[#C5A059]"
-                      />
-                    </div>
-
-                    {/* Insurance */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs font-mono">
-                        <span>2. Defensive Life/Medical Term Insurance</span>
-                        <span className="font-bold">{p4AllocValues.insurance}% (₹{p4AllocValues.insurance * 10000})</span>
-                      </div>
-                      <input 
-                        type="range" min="0" max="100" step="5"
-                        value={p4AllocValues.insurance}
-                        onChange={(e) => handleP4ValueChange('insurance', parseInt(e.target.value))}
-                        className="w-full accent-[#C5A059]"
-                      />
-                    </div>
-
-                    {/* Gold */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs font-mono">
-                        <span>3. Sovereign inflation Gold Hedge</span>
-                        <span className="font-bold">{p4AllocValues.gold}% (₹{p4AllocValues.gold * 10000})</span>
-                      </div>
-                      <input 
-                        type="range" min="0" max="100" step="5"
-                        value={p4AllocValues.gold}
-                        onChange={(e) => handleP4ValueChange('gold', parseInt(e.target.value))}
-                        className="w-full accent-[#C5A059]"
-                      />
-                    </div>
-
-                    {/* Mutual Funds */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs font-mono">
-                        <span>4. Broad Index Mutual Mutual Funds (Low Cost)</span>
-                        <span className="font-bold">{p4AllocValues.funds}% (₹{p4AllocValues.funds * 10000})</span>
-                      </div>
-                      <input 
-                        type="range" min="0" max="100" step="5"
-                        value={p4AllocValues.funds}
-                        onChange={(e) => handleP4ValueChange('funds', parseInt(e.target.value))}
-                        className="w-full accent-[#C5A059]"
-                      />
-                    </div>
-
-                    {/* Stocks */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs font-mono">
-                        <span className="text-red-600 font-bold">5. High-Risk Speculative Direct Equities</span>
-                        <span className="font-bold text-red-600">{p4AllocValues.stocks}% (₹{p4AllocValues.stocks * 10000})</span>
-                      </div>
-                      <input 
-                        type="range" min="0" max="100" step="5"
-                        value={p4AllocValues.stocks}
-                        onChange={(e) => handleP4ValueChange('stocks', parseInt(e.target.value))}
-                        className="w-full accent-red-600"
-                      />
-                    </div>
-                  </div>
-
-                </div>
-
-                {isStocksConcentrationRisk ? (
-                  <div className="bg-red-50 border border-red-200 p-4 text-xs text-red-800 flex items-start gap-2.5 animate-pulse rounded-none">
-                    <AlertTriangle className="w-5 h-5 text-red-700 shrink-0" />
-                    <div>
-                      <strong className="block uppercase font-mono text-[9px] tracking-wider font-bold text-red-900">CONCENTRATION RISK PENALTY DETECTED</strong>
-                      Your team allocated <strong>{p4AllocValues.stocks}%</strong> to high-risk stocks (exceeding the recommended 35% safe threshold). In a simulated macroeconomic correction, your active portfolio principal would suffer an unbuffered 30% drawdown with no stable gold index cushioning.
-                    </div>
-                  </div>
+                    Next Stage <ArrowRight className="w-3" />
+                  </button>
                 ) : (
-                  <div className="bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-800 flex items-start gap-2.5 rounded-none">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-                    <div>
-                      <strong className="block uppercase font-mono text-[9px] tracking-wider font-bold text-emerald-900">BALANCED RISK EXPOSURE PROFILE</strong>
-                      Your direct equities allocation remains below the 35% crash boundary. The portfolio retains defensive gold margins and term security structures, buffering against deep drawdowns.
-                    </div>
-                  </div>
+                  <button
+                    onClick={() => setPreviewLoopStep(0)}
+                    className="px-5 py-2.5 bg-[#C5A059] text-white hover:bg-[#1A1A1A] text-[10px] uppercase tracking-widest font-bold transition-all rounded-none cursor-pointer font-mono flex items-center gap-1.5"
+                  >
+                    Restart Loop <RotateCcw className="w-3" />
+                  </button>
                 )}
-
-                <div className="border-t border-gray-100 pt-5 space-y-3">
-                  <div className="bg-[#FCFCFB] border border-[#E5E5E0] p-4">
-                    <span className="text-[8px] font-mono uppercase text-[#A58039] font-bold block mb-1">Standard Academic Focus Outline</span>
-                    <p className="text-[11px] text-[#1A1A1A] font-semibold">What protects wealth during uncertainty?</p>
-                    <p className="text-[10px] text-gray-500 mt-2 font-light leading-relaxed">
-                      <strong>Target Learning Outcome:</strong> Demonstrating asset allocation mechanics, gold correlation hedges, and the risk premium of terms insurance against family cash-flow liquidation.
-                    </p>
-                  </div>
-                </div>
               </div>
-            )}
-
-            {/* BLOCK 5 INTERACTIVE */}
-            {activePreviewBlock === 5 && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="bg-[#F7F7F5] border-l-3 border-[#C5A059] p-4 text-xs italic text-gray-700 leading-relaxed font-light font-sans">
-                  "Students evaluate regional corporate profiles across multiple metrics to defend a final investment thesis in front of their boardroom peers." 
-                  Read this fictional startup profile and evaluate your stance.
-                </div>
-
-                {/* Company Profile Card */}
-                <div className="bg-[#1A1A1A] text-white p-6 border border-[#C5A059] space-y-4 rounded-none font-sans relative">
-                  <div className="flex justify-between items-start border-b border-gray-800 pb-3">
-                    <div>
-                      <span className="text-[9px] uppercase font-mono text-[#C5A059] tracking-wider block font-bold">STARTUP PITCH AUDIT PROFILE</span>
-                      <h3 className="font-serif text-base font-bold text-white mt-0.5">KwikHeal Logistics Pvt Ltd</h3>
-                    </div>
-                    <span className="bg-[#C5A059] text-black text-[9px] font-mono font-bold px-2 py-0.5">Drone Medicine Logistics</span>
-                  </div>
-
-                  <div className="grid md:grid-cols-2 gap-4 text-xs">
-                    <div className="bg-white/5 p-3 space-y-1">
-                      <span className="text-gray-400 text-[10px] block font-mono">REVENUE PROGRESSION</span>
-                      <strong className="text-white text-xs block">FY23: ₹12 Lakhs &rarr; FY25: ₹54 Lakhs</strong>
-                      <span className="text-emerald-400 text-[9px] block">Annual Growth Rate: +112%</span>
-                    </div>
-
-                    <div className="bg-white/5 p-3 space-y-1">
-                      <span className="text-gray-400 text-[10px] block font-mono">PROFIT TREND / CASH BURN</span>
-                      <strong className="text-red-400 text-xs block">-28% Net Operating Loss</strong>
-                      <span className="text-gray-400 text-[9px] block leading-none">Operational Runway: 9 Months</span>
-                    </div>
-
-                    <div className="bg-white/5 p-3 space-y-1">
-                      <span className="text-gray-400 text-[10px] block font-mono">BALANCE SHEET DEBT</span>
-                      <strong className="text-white text-xs block">Zero Corporate Debt</strong>
-                      <span className="text-gray-400 text-[9px] block">Fully funded by institutional venture funding</span>
-                    </div>
-
-                    <div className="bg-white/5 p-3 space-y-1">
-                      <span className="text-gray-400 text-[10px] block font-mono">INDUSTRY COMPOSITION</span>
-                      <strong className="text-white text-xs block">Leading Rural Aviation Corridors</strong>
-                      <span className="text-gray-400 text-[9px] block">Temporary geographic moat, high operator costs</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <span className="text-[10px] uppercase font-bold text-[#1A1A1A] block">2. Select your Audited Stance on KwikHeal Logistics:</span>
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      { id: 'invest', label: "INVEST", desc: "Back growth and geographical corridor positions." },
-                      { id: 'hold', label: "HOLD", desc: "Await cash flow profitability." },
-                      { id: 'avoid', label: "AVOID", desc: "Decline due to negative operating margin and high burn rate." }
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        onClick={() => setP5Decision(opt.id as any)}
-                        className={`p-3 border text-center transition-all cursor-pointer rounded-none flex flex-col items-center justify-center min-h-[50px]
-                          ${p5Decision === opt.id
-                            ? 'bg-[#1A1A1A] text-[#C5A059] border-[#1A1A1A] font-extrabold ring-1 ring-[#1A1A1A]'
-                            : 'bg-white border-gray-200 hover:bg-gray-50 text-[#1A1A1A]'
-                          }
-                        `}
-                      >
-                        <span className="text-xs tracking-wider block">{opt.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {p5Decision && (
-                  <div className="bg-slate-900 text-white p-5 border-l-2 border-[#C5A059] animate-fade-in space-y-2 font-mono text-[10px]">
-                    <span className="text-[8px] text-[#C5A059] uppercase block tracking-wider font-bold">REYOU CLASSROOM BOARDROOM SIMULATION NOTICE</span>
-                    <strong className="text-gray-300 block font-light leading-normal">
-                      The active simulation does not grade whether you invest, hold, or avoid. Your team's performance hinges on constructing robust defensive portfolio ratios to cushion future event shocks and defending your due diligence in front of peers.
-                    </strong>
-                  </div>
-                )}
-
-                <div className="border-t border-gray-100 pt-5 space-y-3">
-                  <div className="bg-[#FCFCFB] border border-[#E5E5E0] p-4">
-                    <span className="text-[8px] font-mono uppercase text-[#A58039] font-bold block mb-1">Standard Academic Focus Outline</span>
-                    <p className="text-[11px] text-[#1A1A1A] font-semibold">What evidence supports your decision?</p>
-                    <p className="text-[10px] text-gray-500 mt-2 font-light leading-relaxed">
-                      <strong>Target Learning Outcome:</strong> Mastering corporate due diligence evaluation metrics, assessing leverage profiles, and delivering clear investment theses during student defense rounds.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
+            </div>
 
           </div>
 

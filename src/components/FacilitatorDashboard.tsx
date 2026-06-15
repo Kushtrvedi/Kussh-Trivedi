@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import { Team, Student, StudentRole } from '../types';
 import { Sliders, Save, Download, User, Users, Award, Shield, FileText, CheckCircle2, Trash2, Plus, Filter, MessageSquare, GraduationCap, ChevronRight, BarChart3, Presentation, Play, Pause, RotateCcw, BookOpen, AlertTriangle, Search, UploadCloud, Square, CheckSquare } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { STUDENT_WORKBOOKS, FACILITATOR_SOPS, COMPANY_FRAMEWORK, COMPETITION_SYSTEM, COMPLETE_FACILITATOR_HANDBOOK, YOUNG_INVESTOR_COMPETITION_RULEBOOK, FOUNDER_OPERATOR_MANUAL } from '../data/deliveryAssets';
 import SimulationInsights from './SimulationInsights';
 import ProjectorView from './ProjectorView';
@@ -108,6 +109,165 @@ const TIMER_STAGES = [
   { name: 'Stage 7: Facilitator Debrief', defaultMin: 5, color: '#4B5563', subtitle: 'Formal review on credit costs, compounding traps, and takeaways.' }
 ];
 
+const ESCALATION_DETAILS = {
+  Normal: {
+    title: 'Baseline Standard State',
+    desc: 'Perfect for initial onboarding and standard pace simulation.',
+    timerEffect: 'Standard Duration (4 mins/round)',
+    riskLevel: 'Low (0% additional stress penalties)',
+    shocks: 'Predictable baseline events and normal business cycles.',
+    colorClass: 'text-emerald-500'
+  },
+  Urgent: {
+    title: 'Accelerated Market Shift',
+    desc: 'Simulates a sudden, high-pressure shift in economic pacing.',
+    timerEffect: '15% Speedup (3.4 mins/round)',
+    riskLevel: 'Moderate (Active pressure & tight deadlines)',
+    shocks: 'Frequent system notifications and active interest rate adjustments.',
+    colorClass: 'text-amber-500'
+  },
+  Critical: {
+    title: 'Severe Liquidity Crisis',
+    desc: 'A full-scale emergency shock drill to test extreme compliance.',
+    timerEffect: '35% Acceleration (2.6 mins/round)',
+    riskLevel: 'Maximum (Highly Volatile / Survival-Critical)',
+    shocks: '28% interest rates on unhedged debts & sudden economic shocks.',
+    colorClass: 'text-red-500'
+  }
+};
+
+const STAGE_PLAYBOOKS = [
+  {
+    goals: "Establish cohort alignment, define core parameters, and kick off team role rosters.",
+    prompts: [
+      "Project the simulation guidelines and visual rules on the main projector.",
+      "Introduce the baseline ₹60,000 monthly income and cost parameters to the cohort.",
+      "Ensure Strategy Leads have opened their team ledger sheets and financial files."
+    ],
+    sayAsk: "Why are we choosing a Strategy Lead for our teams? What roles or strengths make someone an exceptional manager of a shared budget under real-world pressure?",
+    sayAvoid: "Do not let students start doing individual math calculations in their own private bubble without choosing team positions first.",
+    whatToSay: "Let's align as a company first: every team must select their Strategy Lead right now and open their ledger!"
+  },
+  {
+    goals: "Promote intensive debate on interest risk, compound debt trap exposure, and emergency safety limits.",
+    prompts: [
+      "Walk around to inspect team spreadsheets and verify active leadership role responsibilities.",
+      "Check how teams are modeling unhedged personal debt loans vs high-interest traps.",
+      "Instruct Team Leads to begin compiling the collective Month 1 allocation strategy."
+    ],
+    sayAsk: "What is the true cost of unhedged debt if life throws an emergency medical crisis at your family tomorrow?",
+    sayAvoid: "Avoid advising teams to just select the absolute cheapest rental option simply to accumulate cash in month one without checking utility bills.",
+    whatToSay: "Analyze the interest rate: before choosing the cheapest option, calculate your unhedged debt trap risk!"
+  },
+  {
+    goals: "Complete final compliance checks and lock down cohort spreadsheet allocations under time constraints.",
+    prompts: [
+      "Formally warn the classroom: 'Decisions lock in 2 minutes!'",
+      "Monitor the Cross-Cohort Live Overview Grid for pending submissions.",
+      "Click the Locking mechanism to freeze inputs and finalize student budgets."
+    ],
+    sayAsk: "Who can stand up and mathematically defend their team's emergency cushion right now? Is your cash barrier solid?",
+    sayAvoid: "Avoid telling struggling students that the decision locks are just simulations and that their balances do not matter.",
+    whatToSay: "Lockdown in progress: double check your emergency cushion is above ₹5,000, then lock your team's budget!"
+  },
+  {
+    goals: "Activate stress events (e.g., Medical Emergencies or Systemic Scams) and evaluate systemic impacts.",
+    prompts: [
+      "Trigger the chosen Life Happens crisis event on the live dashboard.",
+      "Ensure teams evaluate cash flow implications of the ₹20,000 unhedged hospital deduction.",
+      "Explain the high expense of compound interest on unpaid emergency credit cards."
+    ],
+    sayAsk: "Which teams have enough immediate cash reserves to pay this emergency bill without sliding into unhedged debt?",
+    sayAvoid: "Avoid trivializing the stress by handing out easy credit loans or backing out the crisis for teams that failed to build a buffer.",
+    whatToSay: "Emergency alert triggered: how will your team deploy liquid reserves to absorb this ₹20,000 medical crisis?"
+  },
+  {
+    goals: "Engage candidate leaders in public evidence-based defenses of their financial reasoning.",
+    prompts: [
+      "Invite lower-scoring teams' Communication Leads to defend gold/hedging strategies first.",
+      "Record live student performance/observational praise using the Live Observation tab.",
+      "Evaluate analytical thinking, response speed, and defense logic under pressure."
+    ],
+    sayAsk: "Why did your team flag that high-yield investment scheme? Show me the specific SEBI regulatory parameters you checked!",
+    sayAvoid: "Do not accept simple guesses on stock purchases based solely on historical charts without analyzing debt-to-equity leverage ratios.",
+    whatToSay: "Regulatory verification: Communication Leads, present your SEBI caution guidelines check and defend your holdings!"
+  },
+  {
+    goals: "Anchor visual milestones with descriptive self-evaluation essays and performance reviews.",
+    prompts: [
+      "Ensure every candidate loads the Individual Workbook reflection page.",
+      "Guide reflections toward behavioral biases like present-bias and FOMO.",
+      "Confirm students have properly submitted their final reflection text logs."
+    ],
+    sayAsk: "How did emotional behaviors like FOMO or present-bias skew your risk decisions during the market fluctuation rounds?",
+    sayAvoid: "Do not let candidates submit single-word answers like 'good' or 'hard' to bypass the cognitive self-evaluation requirement.",
+    whatToSay: "Self-evaluation check: open your workbook and write down your behavioral bias reflections on FOMO and present-bias!"
+  },
+  {
+    goals: "Deliver academic summaries on credit costs, protective cushions, and dispatch certification achievements.",
+    prompts: [
+      "Synthesize key learning outcomes: leverage limits, insurance safety nets, and inflation counters.",
+      "Acknowledge the top-performing teams and resilient leadership choices.",
+      "Keep encouraging students or parents to download official digital certificates of achievement."
+    ],
+    sayAsk: "What is the single hardest boundary you will draw next time you handle real credit lines or unhedged bank offers?",
+    sayAvoid: "Do not dismiss the classroom session without instructing students to export and print their official achievement certificates.",
+    whatToSay: "Session wrap-up: review your cohort's performance metrics, then prompt everyone to download their Digital Certificates!"
+  }
+];
+
+const STAGE_OBSERVATION_CHECKLIST = [
+  {
+    indicators: [
+      "Active team assignments and balanced role distribution in Grade 12 roster.",
+      "Explicit division of tasks between Strategy, Risk, and Communication leads.",
+      "Alignment on initial balance sheet baseline objectives."
+    ]
+  },
+  {
+    indicators: [
+      "Lively active debates on prioritizing fixed liabilities vs discretionary fun.",
+      "Identification of interest traps and unhedged loan costs in month-one models.",
+      "Analytical consensus built through spreadsheet scenario tracking."
+    ]
+  },
+  {
+    indicators: [
+      "Verification of emergency reserves exceeding target safety thresholds (₹5,000).",
+      "Strategic distribution of savings assets into automated micro-savings.",
+      "Successful time-boxed locks of team budget spreadsheets."
+    ]
+  },
+  {
+    indicators: [
+      "Adaptability during the sudden medical crisis shock of life happens events.",
+      "Critical stress analysis of high compound credit card interest rates.",
+      "Immediate collaborative restructuring of Month 2 expenditure lines."
+    ]
+  },
+  {
+    indicators: [
+      "Identification of fraudulent high-yield Telegram promises based on SEBI caution lists.",
+      "Rigorous solvency auditing of business pitches and competitive moats.",
+      "Evidence-backed defenses of selected asset hedges (Gold vs Equity indexing)."
+    ]
+  },
+  {
+    indicators: [
+      "Meaningful descriptive essays documenting behavioral biases (FOMO, present-bias).",
+      "Honest self-assessment of emotional pitfalls under pressure conditions.",
+      "Formulation of personal life-conforming financial habits."
+    ]
+  },
+  {
+    indicators: [
+      "Classroom integration of key leverage guidelines and protection limits.",
+      "Peer-wide recognition of the most resilient team decisions.",
+      "Successful generation and export of school-branded digital credentials."
+    ]
+  }
+];
+
 export default function FacilitatorDashboard({
   teams,
   activeTeamId,
@@ -181,10 +341,25 @@ export default function FacilitatorDashboard({
     return saved ? JSON.parse(saved) : {};
   });
 
+  // Companion playbook checkboxes interactive state
+  const [companionCompleted, setCompanionCompleted] = useState<Record<string, boolean>>(() => {
+    const saved = localStorage.getItem('reyou_companion_completed');
+    return saved ? JSON.parse(saved) : {};
+  });
+
+  useEffect(() => {
+    localStorage.setItem('reyou_companion_completed', JSON.stringify(companionCompleted));
+  }, [companionCompleted]);
+
+  // Iframe printing notice state
+  const [printIframeMessage, setPrintIframeMessage] = useState<string | null>(null);
+
   // Client-Side APS Roster Import & Management State variables
   const [rosterPasteValue, setRosterPasteValue] = useState<string>('');
   const [rosterImportStatus, setRosterImportStatus] = useState<string | null>(null);
   const [rosterSearchText, setRosterSearchText] = useState<string>('');
+  const [teamSearchQuery, setTeamSearchQuery] = useState<string>('');
+  const [hoveredLevel, setHoveredLevel] = useState<'Normal' | 'Urgent' | 'Critical' | null>(null);
   const [rosterPage, setRosterPage] = useState<number>(1);
   const [targetStudentsPerTeam, setTargetStudentsPerTeam] = useState<number>(5);
   const [isDraggingExcel, setIsDraggingExcel] = useState<boolean>(false);
@@ -875,6 +1050,325 @@ export default function FacilitatorDashboard({
     }));
   };
 
+  const toggleCompanionCheckbox = (id: string) => {
+    setCompanionCompleted(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
+
+  const injectDemoSimulationProgress = () => {
+    if (teams.length === 0) {
+      handlePrincipalDemoMode();
+      return;
+    }
+
+    const updatedTeams = teams.map((t, idx) => {
+      const salaryAllocations = [
+        { housing: 16000, food: 11000, transport: 5000, family: 6000, entertainment: 4000, emergency: 6000, savings: 3000, investments: 1000 },
+        { housing: 15000, food: 10000, transport: 6000, family: 5000, entertainment: 3000, emergency: 8000, savings: 4000, investments: 4000 },
+        { housing: 17000, food: 12000, transport: 4500, family: 5500, entertainment: 2500, emergency: 7500, savings: 5000, investments: 1000 },
+        { housing: 14000, food: 9505, transport: 5495, family: 5000, entertainment: 5000, emergency: 9000, savings: 5000, investments: 2000 },
+        { housing: 15500, food: 10500, transport: 5000, family: 5500, entertainment: 3500, emergency: 7000, savings: 4000, investments: 4000 }
+      ];
+      const alloc = salaryAllocations[idx % salaryAllocations.length];
+
+      const wealthAllocations = [
+        { emergencyFund: 240000, insurance: 160000, gold: 130000, mutualFunds: 290000, stocks: 180000 },
+        { emergencyFund: 260000, insurance: 150000, gold: 150000, mutualFunds: 310000, stocks: 130000 },
+        { emergencyFund: 200000, insurance: 200000, gold: 180000, mutualFunds: 270000, stocks: 150000 },
+        { emergencyFund: 220000, insurance: 180000, gold: 120000, mutualFunds: 330000, stocks: 155000 },
+        { emergencyFund: 250000, insurance: 150000, gold: 140000, mutualFunds: 260000, stocks: 200000 }
+      ];
+      const wealth = wealthAllocations[idx % wealthAllocations.length];
+
+      const updatedStudents = t.students.map((s, sIdx) => {
+        return {
+          ...s,
+          participationScore: Math.min(100, 85 + (sIdx * 3) + Math.floor(Math.random() * 6)),
+          confidenceScore: Math.min(100, 80 + (sIdx * 4) + Math.floor(Math.random() * 8)),
+          engagementScore: Math.min(100, 82 + (sIdx * 3) + Math.floor(Math.random() * 7)),
+          decisionsMade: 5
+        };
+      });
+
+      return {
+        ...t,
+        currentSimulationId: 'sim-05',
+        crisisHandled: true,
+        crisisRefundChoice: idx % 2 === 0 ? 'Refund' : 'Keep',
+        allocation: alloc,
+        wealthAllocation: wealth,
+        scamEvaluations: {
+          'telegram-fraud': {
+            analysis: "High promised daily yields with zero risk are classic Ponzi parameters. Unregistered advisors on Telegram are illegal and SEBI-unregistered.",
+            chosenAction: "Report" as any,
+            redFlags: ["Assured 5% Returns", "SEBI License Missing", "Encourages recruit-more-members"],
+            isCorrect: true
+          },
+          'guaranteed-doubler': {
+            analysis: "Guaranteed doubling of investment in 30 days is mathematically impossible without fraud. Lack of business model transparency is a key indicator.",
+            chosenAction: "Report" as any,
+            redFlags: ["Double within 30 days", "No physical registered headquarters"],
+            isCorrect: true
+          },
+          'p2p-lending-scam': {
+            analysis: "Promotes Peer-to-peer micro-finance but routes funds to offshore accounts. Unrecognized RBI status.",
+            chosenAction: "Decline" as any,
+            redFlags: ["Unregulated framework", "Offshore bank Routing"],
+            isCorrect: true
+          }
+        },
+        businessEvaluations: {
+          'b-01': { decision: 'Invest' as any, reasoning: "Strong historical margin expansion (38% YoY) and low capital leverage indices. Excellent competitive moat.", defended: true },
+          'b-02': { decision: 'Avoid' as any, reasoning: "Extreme debt burden with interest coverage below 1.2x. High failure risk under normal cash flow strains.", defended: true },
+          'b-03': { decision: 'Invest' as any, reasoning: "B2B SaaS model with 92% recurring revenues. Solid balance sheet cushion.", defended: true },
+          'b-04': { decision: 'Hold' as any, reasoning: "Valuation is extremely high despite strong growth. Better to monitor next quarter results closely.", defended: true },
+          'b-05': { decision: 'Avoid' as any, reasoning: "Shattered regulatory compliance records and heavy dependent client client churn.", defended: true }
+        },
+        workbook: {
+          sim1: {
+            budgetPlan: `Allocated ₹${alloc.housing.toLocaleString()} for rent, ₹${alloc.food.toLocaleString()} for healthy nutrition, ₹${alloc.family.toLocaleString()} for family care, and secured a strict ₹${alloc.emergency.toLocaleString()} emergency liquid cap.`,
+            savingsDecision: `We automated ₹${alloc.savings.toLocaleString()} directly to personal micro-savings and deposited ₹${alloc.investments.toLocaleString()} into dynamic gold options.`,
+            emergencyDecision: `Allocated ₹${alloc.emergency.toLocaleString()} to immediate physical risk protection. Keeps us safe from medical surprises.`,
+            rDifficult: "Balancing immediate discretionary spending (dining, subscription models) with core living buffers was emotionally difficult.",
+            rSurprised: "We were shocked at how small items (daily coffee runs, premium subscriptions) compound into major monthly leakage.",
+            rChange: "We will immediately cut back leisure budgets by 25% to feed the safety emergency envelope."
+          },
+          sim2: {
+            crisisResponse: `Tapped into the emergency envelope of ₹${alloc.emergency.toLocaleString()} to clear hospital medication overheads, preserving core working capital.`,
+            revisedBudget: "Reduced clothing and entertainment allocations to ₹0 for Month 2 to replenish emergency cash reserves.",
+            recoveryPlan: "Secured secondary student project gigs to earn high-margin freelance earnings to restore balance sheets.",
+            rOverlooked: "We totally overlooked physical health events. Severe illness crashes standard living budgets instantly.",
+            rAdapt: "Highly adaptive. We shifted team priorities to absolute survival items and froze all non-essential outflows."
+          },
+          sim3: {
+            scamEval: "Recognized a multi-level marketing program. Flagged high-pressure recruitment tactics and SEBI validation failures.",
+            redFlags: ["Guaranteed high monthly dividends", "Heavy focus on headhunting friends", "No genuine underlying utility product"],
+            riskNotes: "Never deploy research money into schemes offering unregistered guaranteed returns. If it sounds perfect, it is a Ponzi.",
+            rIdentify: "We recognized it by checking SEBI's caution advisory database and looking for an actual financial product.",
+            rMiss: "In private group chats, the emotional testimonials of friends making quick gains almost clouded our analytical logic."
+          },
+          sim4: {
+            allocationNotes: `Constructed a balanced ₹10 Lakh layout: ₹${wealth.emergencyFund.toLocaleString()} liquid cash, ₹${wealth.insurance.toLocaleString()} health insurance, ₹${wealth.gold.toLocaleString()} gold hedge, ₹${wealth.mutualFunds.toLocaleString()} broad indexing, and ₹${wealth.stocks.toLocaleString()} value stocks.`,
+            diversificationAnalysis: "Spanning uncorrelated asset classes (Gold vs. Equity) shields our net worth against sudden localized crashes.",
+            riskNotes: "Equity indexing provides capital compounding, whereas gold serves as a non-depreciating inflation counterweight.",
+            rChoice: "We favored broad-market mutual funds because they diversify systemic individual company risk.",
+            rWrong: "Initially we over-weighted speculative high-beta stocks, risking catastrophic drawdown during interest rate hikes."
+          },
+          sim5: {
+            companyAnalysisNotes: "Conducted a rigorous solvency and cash flow audit on 5 pitch candidates. Inspected quick ratios and operating cash indicators.",
+            investmentReasoning: "Selected tech software with 18% operating margins and a debt-to-equity ratio below 0.3. Avoided highly-leveraged retailers.",
+            portfolioDefenseNotes: "Defended the allocation based on robust liquid capital cushions, proven product-market fit, and sustainable leverage boundaries.",
+            rInvest: "Highly scalable SaaS businesses with low capital expenditures and recurring subscription revenues.",
+            rAvoid: "Avoided businesses with massive short-term current liabilities that exceed liquid cash reservoirs.",
+            rMatter: "A company's capital structure determines its resilience to survival events. Debt can leverage returns but accelerates bankruptcy crises."
+          }
+        }
+      };
+    });
+
+    if (onUpdateAllTeams) {
+      onUpdateAllTeams(updatedTeams);
+    } else {
+      updatedTeams.forEach(t => onUpdateTeam(t));
+    }
+
+    setSuccessMsg('⚡ Cohort progress successfully simulated across all 5 modules! Review insights, awards, grids, and print PDF certificates.');
+    setTimeout(() => setSuccessMsg(null), 5000);
+  };
+
+  const handlePrincipalDemoMode = () => {
+    // 1. Generate 10 Teams
+    const targetSize = 5;
+    const studentList = APS_MOCK_50_STUDENTS;
+    const numTeams = Math.ceil(studentList.length / targetSize); // 50 / 5 = 10
+    
+    const TEAM_IDENTITIES = [
+      { name: 'Team Alpha', id: 'team-0' },
+      { name: 'Team Beta', id: 'team-1' },
+      { name: 'Team Gamma', id: 'team-2' },
+      { name: 'Team Delta', id: 'team-3' },
+      { name: 'Team Epsilon', id: 'team-4' },
+      { name: 'Team Zeta', id: 'team-5' },
+      { name: 'Team Eta', id: 'team-6' },
+      { name: 'Team Theta', id: 'team-7' },
+      { name: 'Team Iota', id: 'team-8' },
+      { name: 'Team Kappa', id: 'team-9' }
+    ];
+
+    const completedTeams: Team[] = [];
+
+    for (let tIdx = 0; tIdx < numTeams; tIdx++) {
+      const teamId = `team-dyn-${tIdx}-${Date.now()}`;
+      const identity = TEAM_IDENTITIES[tIdx % TEAM_IDENTITIES.length];
+      const teamName = identity.name;
+
+      const salaryAllocations = [
+        { housing: 16000, food: 11000, transport: 5000, family: 6000, entertainment: 4000, emergency: 6000, savings: 3000, investments: 1000 },
+        { housing: 15000, food: 10000, transport: 6000, family: 5000, entertainment: 3000, emergency: 8000, savings: 4000, investments: 4000 },
+        { housing: 17000, food: 12000, transport: 4500, family: 5500, entertainment: 2500, emergency: 7500, savings: 5000, investments: 1000 },
+        { housing: 14000, food: 9505, transport: 5495, family: 5000, entertainment: 5000, emergency: 9000, savings: 5000, investments: 2000 },
+        { housing: 15500, food: 10500, transport: 5000, family: 5500, entertainment: 3500, emergency: 7000, savings: 4000, investments: 4000 },
+        { housing: 16000, food: 11000, transport: 5000, family: 6000, entertainment: 3000, emergency: 8000, savings: 3000, investments: 3000 },
+        { housing: 14500, food: 11500, transport: 5500, family: 5000, entertainment: 2500, emergency: 10000, savings: 6000, investments: 5000 },
+        { housing: 15000, food: 10500, transport: 5000, family: 6000, entertainment: 4000, emergency: 7000, savings: 4500, investments: 3000 },
+        { housing: 16500, food: 11500, transport: 4500, family: 5500, entertainment: 3000, emergency: 8000, savings: 5000, investments: 1000 },
+        { housing: 15000, food: 10000, transport: 6000, family: 5000, entertainment: 4000, emergency: 8000, savings: 4000, investments: 3000 }
+      ];
+      const alloc = salaryAllocations[tIdx % salaryAllocations.length];
+
+      const wealthAllocations = [
+        { emergencyFund: 240000, insurance: 160000, gold: 130000, mutualFunds: 290000, stocks: 180000 },
+        { emergencyFund: 260000, insurance: 150000, gold: 150000, mutualFunds: 310000, stocks: 130000 },
+        { emergencyFund: 200000, insurance: 200000, gold: 180000, mutualFunds: 270000, stocks: 155000 },
+        { emergencyFund: 220000, insurance: 180000, gold: 120000, mutualFunds: 330000, stocks: 155000 },
+        { emergencyFund: 250000, insurance: 150000, gold: 140000, mutualFunds: 260000, stocks: 200000 },
+        { emergencyFund: 230000, insurance: 170000, gold: 160000, mutualFunds: 280000, stocks: 160000 },
+        { emergencyFund: 270000, insurance: 130000, gold: 150000, mutualFunds: 300000, stocks: 150000 },
+        { emergencyFund: 210000, insurance: 190000, gold: 170000, mutualFunds: 290000, stocks: 140000 },
+        { emergencyFund: 240000, insurance: 160000, gold: 140000, mutualFunds: 320000, stocks: 140000 },
+        { emergencyFund: 250000, insurance: 150000, gold: 150000, mutualFunds: 250000, stocks: 200000 }
+      ];
+      const wealth = wealthAllocations[tIdx % wealthAllocations.length];
+
+      const teamStudents: Student[] = [];
+      const roles: StudentRole[] = ['Team Lead', 'Strategy Lead', 'Risk Lead', 'Communication Lead', 'Reflection Lead'];
+
+      for (let sIdx = 0; sIdx < targetSize; sIdx++) {
+        const studentData = studentList[tIdx * targetSize + sIdx];
+        const role = roles[sIdx % roles.length];
+        
+        teamStudents.push({
+          id: `student-dyn-${tIdx}-${sIdx}-${Date.now()}`,
+          name: studentData.name,
+          rollNumber: studentData.rollNumber,
+          role: role,
+          studentEmail: studentData.studentEmail,
+          parentEmail: studentData.parentEmail,
+          studentClass: studentData.studentClass,
+          studentSection: studentData.studentSection,
+          attendanceStatus: 'Present',
+          isLoggedIn: true,
+          participationScore: Math.min(100, 85 + (sIdx * 3) + Math.floor(Math.random() * 6)),
+          confidenceScore: Math.min(100, 80 + (sIdx * 4) + Math.floor(Math.random() * 8)),
+          engagementScore: Math.min(100, 82 + (sIdx * 3) + Math.floor(Math.random() * 7)),
+          decisionsMade: 5,
+          reflections: [
+            { simulationId: 'sim-02', question: 'How did you handle the unhedged debt stress?', answer: 'We decided to prioritize the emergency cushion and gold holdings so that any sudden medical bills can be paid without taking high-interest personal loans.', timestamp: new Date().toISOString() }
+          ]
+        });
+      }
+
+      completedTeams.push({
+        id: teamId,
+        name: teamName,
+        students: teamStudents,
+        currentSimulationId: 'sim-05',
+        crisisHandled: true,
+        crisisRefundChoice: tIdx % 2 === 0 ? 'Refund' : 'Keep',
+        allocation: alloc,
+        wealthAllocation: wealth,
+        scamEvaluations: {
+          'telegram-fraud': {
+            analysis: "High promised daily yields with zero risk are classic Ponzi parameters. Unregistered advisors on Telegram are illegal and SEBI-unregistered.",
+            chosenAction: "Report" as any,
+            redFlags: ["Assured 5% Returns", "SEBI License Missing", "Encourages recruit-more-members"],
+            isCorrect: true
+          },
+          'guaranteed-doubler': {
+            analysis: "Guaranteed doubling of investment in 30 days is mathematically impossible without fraud. Lack of business model transparency is a key indicator.",
+            chosenAction: "Report" as any,
+            redFlags: ["Double within 30 days", "No physical registered headquarters"],
+            isCorrect: true
+          },
+          'p2p-lending-scam': {
+            analysis: "Promotes Peer-to-peer micro-finance but routes funds to offshore accounts. Unrecognized RBI status.",
+            chosenAction: "Decline" as any,
+            redFlags: ["Unregulated framework", "Offshore bank Routing"],
+            isCorrect: true
+          }
+        },
+        businessEvaluations: {
+          'b-01': { decision: 'Invest' as any, reasoning: "Strong historical margin expansion (38% YoY) and low capital leverage indices. Excellent competitive moat.", defended: true },
+          'b-02': { decision: 'Avoid' as any, reasoning: "Extreme debt burden with interest coverage below 1.2x. High failure risk under normal cash flow strains.", defended: true },
+          'b-03': { decision: 'Invest' as any, reasoning: "B2B SaaS model with 92% recurring revenues. Solid balance sheet cushion.", defended: true },
+          'b-04': { decision: 'Hold' as any, reasoning: "Valuation is extremely high despite strong growth. Better to monitor next quarter results closely.", defended: true },
+          'b-05': { decision: 'Avoid' as any, reasoning: "Shattered regulatory compliance records and heavy dependent client client churn.", defended: true }
+        },
+        workbook: {
+          sim1: {
+            budgetPlan: `Allocated ₹${alloc.housing.toLocaleString()} for rent, ₹${alloc.food.toLocaleString()} for healthy nutrition, ₹${alloc.family.toLocaleString()} for family care, and secured a strict ₹${alloc.emergency.toLocaleString()} emergency liquid cap.`,
+            savingsDecision: `We automated ₹${alloc.savings.toLocaleString()} directly to personal micro-savings and deposited ₹${alloc.investments.toLocaleString()} into dynamic gold options.`,
+            emergencyDecision: `Allocated ₹${alloc.emergency.toLocaleString()} to immediate physical risk protection. Keeps us safe from medical surprises.`,
+            rDifficult: "Balancing immediate discretionary spending (dining, subscription models) with core living buffers was emotionally difficult.",
+            rSurprised: "We were shocked at how small items (daily coffee runs, premium subscriptions) compound into major monthly leakage.",
+            rChange: "We will immediately cut back leisure budgets by 25% to feed the safety emergency envelope."
+          },
+          sim2: {
+            crisisResponse: `Tapped into the emergency envelope of ₹${alloc.emergency.toLocaleString()} to clear hospital medication overheads, preserving core working capital.`,
+            revisedBudget: "Reduced clothing and entertainment allocations to ₹0 for Month 2 to replenish emergency cash reserves.",
+            recoveryPlan: "Secured secondary student project gigs to earn high-margin freelance earnings to restore balance sheets.",
+            rOverlooked: "We totally overlooked physical health events. Severe illness crashes standard living budgets instantly.",
+            rAdapt: "Highly adaptive. We shifted team priorities to absolute survival items and froze all non-essential outflows."
+          },
+          sim3: {
+            scamEval: "Recognized a multi-level marketing program. Flagged high-pressure recruitment tactics and SEBI validation failures.",
+            redFlags: ["Guaranteed high monthly dividends", "Heavy focus on headhunting friends", "No genuine underlying utility product"],
+            riskNotes: "Never deploy research money into schemes offering unregistered guaranteed returns. If it sounds perfect, it is a Ponzi.",
+            rIdentify: "We recognized it by checking SEBI's caution advisory database and looking for an actual financial product.",
+            rMiss: "In private group chats, the emotional testimonials of friends making quick gains almost clouded our analytical logic."
+          },
+          sim4: {
+            allocationNotes: `Constructed a balanced ₹10 Lakh layout: ₹${wealth.emergencyFund.toLocaleString()} liquid cash, ₹${wealth.insurance.toLocaleString()} health insurance, ₹${wealth.gold.toLocaleString()} gold hedge, ₹${wealth.mutualFunds.toLocaleString()} broad indexing, and ₹${wealth.stocks.toLocaleString()} value stocks.`,
+            diversificationAnalysis: "Spanning uncorrelated asset classes (Gold vs. Equity) shields our net worth against sudden localized crashes.",
+            riskNotes: "Equity indexing provides capital compounding, whereas gold serves as a non-depreciating inflation counterweight.",
+            rChoice: "We favored broad-market mutual funds because they diversify systemic individual company risk.",
+            rWrong: "Initially we over-weighted speculative high-beta stocks, risking catastrophic drawdown during interest rate hikes."
+          },
+          sim5: {
+            companyAnalysisNotes: "Conducted a rigorous solvency and cash flow audit on 5 pitch candidates. Inspected quick ratios and operating cash indicators.",
+            investmentReasoning: "Selected tech software with 18% operating margins and a debt-to-equity ratio below 0.3. Avoided highly-leveraged retailers.",
+            portfolioDefenseNotes: "Defended the allocation based on robust liquid capital cushions, proven product-market fit, and sustainable leverage boundaries.",
+            rInvest: "Highly scalable SaaS businesses with low capital expenditures and recurring subscription revenues.",
+            rAvoid: "Avoided businesses with massive short-term current liabilities that exceed liquid cash reservoirs.",
+            rMatter: "A company's capital structure determines its resilience to survival events. Debt can leverage returns but accelerates bankruptcy crises."
+          }
+        }
+      });
+    }
+
+    if (onUpdateAllTeams) {
+      onUpdateAllTeams(completedTeams);
+      if (completedTeams.length > 0) {
+        onChangeActiveTeam(completedTeams[0].id);
+      }
+    } else {
+      completedTeams.forEach(t => onUpdateTeam(t));
+    }
+
+    if (!sessionStarted && onStartSession) {
+      onStartSession();
+    }
+
+    // Direct principal to the Report center so they see completed profiles & certificates immediately!
+    setActiveSubTab('reports');
+
+    setSuccessMsg('👑 Principal Demo Mode Activated! Automatically onboarded 50 students across 10 teams with fully completed 5-simulation progress. Student profiles, growth analysis reports, certificates, and live assessments are ready for walkthrough!');
+    setTimeout(() => setSuccessMsg(null), 10000);
+  };
+
+  const triggerSafePrint = () => {
+    try {
+      window.focus();
+      window.print();
+    } catch (e) {
+      console.error("Browser print block detected:", e);
+      setPrintIframeMessage("Printing is restricted inside the preview sandbox. To print/export this document beautifully, click 'Open in New Tab' at the top-right of your builder, then click print!");
+      setTimeout(() => setPrintIframeMessage(null), 10000);
+    }
+  };
+
   // Form State for capturing fresh observations
   const [selectedStudentId, setSelectedStudentId] = useState<string>(activeTeam.students[0]?.id || '');
   const [selectedActivity, setSelectedActivity] = useState<string>('First Salary Challenge');
@@ -1163,6 +1657,27 @@ export default function FacilitatorDashboard({
         </div>
       </div>
 
+
+      {successMsg && (
+        <div className="mb-8 p-4 bg-[#EDF7ED] border border-[#C3E6CB] text-[#1E4620] text-xs font-semibold rounded-none flex items-start gap-3 shadow-xs animate-fade-in" id="facilitator-global-success-message">
+          <CheckCircle2 className="w-5 h-5 text-[#2E7D32] shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <span className="block font-bold uppercase tracking-wider text-[10.5px]">OPERATION SUCCESSFUL</span>
+            <span className="font-normal text-[11px] text-[#2E7D32] leading-relaxed block">{successMsg}</span>
+          </div>
+        </div>
+      )}
+
+      {validationError && (
+        <div className="mb-8 p-4 bg-[#FDF2F2] border border-[#FDE8E8] text-[#9B1C1C] text-xs font-semibold rounded-none flex items-start gap-3 shadow-xs animate-fade-in" id="facilitator-global-error-message">
+          <AlertTriangle className="w-5 h-5 text-[#C81E1E] shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <span className="block font-bold uppercase tracking-wider text-[10.5px]">CONFIGURATION ALERT</span>
+            <span className="font-normal text-[11px] text-[#A51D24] leading-relaxed block">{validationError}</span>
+          </div>
+        </div>
+      )}
+
       {/* Primary Grid: Classroom overview metrics */}
       <div className="grid md:grid-cols-4 gap-6 mb-10">
         <div className="bg-white border-l-4 border-[#1A1A1A] p-5 rounded-none shadow-xs border border-y-[#E5E5E0] border-r-[#E5E5E0]">
@@ -1187,6 +1702,56 @@ export default function FacilitatorDashboard({
           <span className="text-[9px] uppercase tracking-wider font-extrabold text-gray-400 block font-mono">Program Completion</span>
           <div className="text-2xl font-bold text-[#A58039] font-serif mt-1">{decisionCompleteness} / 15 Locks</div>
           <span className="text-[10px] text-gray-400 font-light">Active Simulation Progression</span>
+        </div>
+      </div>
+
+      {/* Quick Snapshot Section */}
+      <div className="bg-[#F7F7F5] border border-[#E5E5E0] p-4 mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 rounded-none shadow-xs" id="quick-snapshot-container">
+        <div className="flex items-center gap-3">
+          <div className="bg-[#1A1A1A] p-2 text-white">
+            <Sliders className="w-4 h-4" />
+          </div>
+          <div>
+            <h4 className="font-serif text-[11.5px] font-bold text-[#1A1A1A] uppercase tracking-wider">Quick Snapshot</h4>
+            <p className="text-[10px] text-gray-500 font-light leading-snug">Real-time cohort roster status and consolidated team academic indicators.</p>
+          </div>
+        </div>
+        
+        <div className="flex gap-4 sm:gap-6 items-center flex-wrap sm:flex-nowrap w-full sm:w-auto">
+          {/* Active Teams Metric */}
+          <div className="flex items-center gap-2.5 bg-white border border-[#E5E5E0] px-3.5 py-2 grow sm:grow-0 sm:min-w-[140px]">
+            <div className="bg-emerald-50 text-emerald-800 p-1.5 rounded-none border border-emerald-150">
+              <Users className="w-3.5 h-3.5" />
+            </div>
+            <div>
+              <span className="text-[8px] uppercase font-bold tracking-wider text-gray-400 block font-mono">Active Teams</span>
+              <span className="text-xs font-bold text-[#1A1A1A] font-serif block">{teams.length} Groups</span>
+            </div>
+          </div>
+
+          {/* Average Performance Score Metric */}
+          <div className="flex items-center gap-2.5 bg-white border border-[#E5E5E0] px-3.5 py-2 grow sm:grow-0 sm:min-w-[170px]">
+            <div className="bg-[#FAF6EC] text-[#A58039] p-1.5 rounded-none border border-[#F3EAD2]">
+              <Award className="w-3.5 h-3.5" />
+            </div>
+            <div>
+              <span className="text-[8px] uppercase font-bold tracking-wider text-gray-400 block font-mono">Avg Performance Score</span>
+              <span className="text-xs font-bold text-[#1A1A1A] font-serif block">
+                {(() => {
+                  const studentScores = teams.flatMap(t => t.students || []);
+                  if (studentScores.length === 0) return '0%';
+                  const totalSum = studentScores.reduce((acc, s) => {
+                    const c = s.confidenceScore || 0;
+                    const p = s.participationScore || 0;
+                    const e = s.engagementScore || 0;
+                    return acc + (c + p + e) / 3;
+                  }, 0);
+                  const avg = Math.round(totalSum / studentScores.length);
+                  return `${avg}%`;
+                })()}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1458,6 +2023,171 @@ export default function FacilitatorDashboard({
               </div>
             </div>
 
+            {/* Live Facilitator Stage Playbook & Guidance Companion Checklist */}
+            <div className="mt-6 p-4 bg-[#F9F9F8] border border-[#E5E5E0] relative shadow-xs animate-fade-in" id="live-stage-companion-playbook">
+              <div className="absolute top-0 left-0 w-1 h-full bg-[#A58039]"></div>
+              
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-[#E5E5E0] pb-2.5 mb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-[#1A1A1A] text-white p-1.5 flex items-center justify-center">
+                    <Award className="w-4 h-4 text-[#C5A059]" />
+                  </div>
+                  <div>
+                    <h4 className="font-serif text-[11px] font-bold text-[#1A1A1A] uppercase tracking-wider">
+                      Live Faculty Stage Companion Playbook
+                    </h4>
+                    <p className="text-[9.5px] text-gray-400 font-light leading-none mt-0.5">Pedagogical recommendations and operational flow verification checklist.</p>
+                  </div>
+                </div>
+
+                {/* State Completion Metrics badge */}
+                {(() => {
+                  const playbook = STAGE_PLAYBOOKS[timerActiveStageIndex] || STAGE_PLAYBOOKS[0];
+                  const total = playbook.prompts.length;
+                  const checkedCount = playbook.prompts.filter((_, pIdx) => 
+                    !!companionCompleted[`stage-${timerActiveStageIndex}-chk-${pIdx}`]
+                  ).length;
+                  const isAllChecked = checkedCount === total;
+
+                  return (
+                    <div className="flex items-center gap-2">
+                      <span className="text-[9px] font-mono uppercase bg-white border border-[#E5E5E0] px-2 py-0.5 font-bold text-gray-500">
+                        {checkedCount} / {total} Verified
+                      </span>
+                      {isAllChecked ? (
+                        <span className="text-[8.5px] font-mono uppercase bg-emerald-50 text-emerald-800 border border-emerald-250 px-2 py-0.5 font-bold animate-pulse flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Playbook Clear
+                        </span>
+                      ) : (
+                        <span className="text-[8.5px] font-mono uppercase bg-amber-50 text-amber-800 border border-amber-250 px-2 py-0.5 font-bold">
+                          Conducting Stage
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Learning objective of the active stage */}
+              <div className="mb-4 bg-white border border-[#EBEBE8] p-3 text-[11px] font-sans text-gray-650 leading-relaxed font-sans">
+                <strong className="text-[#1A1A1A] font-serif uppercase tracking-wide text-[10px] block mb-1">
+                  🎯 Stage Core Purpose & Goal:
+                </strong>
+                {STAGE_PLAYBOOKS[timerActiveStageIndex]?.goals}
+              </div>
+
+              {/* WHAT TO SAY: Actionable Facilitator Script */}
+              <div className="mb-4 bg-[#FCFAF5] border-l-4 border-[#C5A059] border-y border-r border-[#F1E1C6] p-4 shadow-2xs" id="what-to-say-companion-section">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <MessageSquare className="w-4 h-4 text-[#C5A059] shrink-0" />
+                  <span className="text-[10px] font-mono font-extrabold uppercase text-[#A58039] tracking-wider">
+                    📢 WHAT TO SAY (ACTIONABLE SCRIPT FOR COHORT)
+                  </span>
+                </div>
+                <p className="text-[13px] font-serif font-black text-[#1A1A1A] leading-snug tracking-tight">
+                  "{STAGE_PLAYBOOKS[timerActiveStageIndex]?.whatToSay}"
+                </p>
+              </div>
+
+              {/* What Rahul Should Say Right Now */}
+              <div className="mb-4 grid sm:grid-cols-2 gap-4 bg-white border border-[#E5E5E0] p-4 shadow-xs" id="rahul-verbal-guidance-prompts">
+                <div className="border-l-4 border-emerald-600 pl-3">
+                  <span className="text-[9px] font-mono font-extrabold uppercase text-emerald-700 block tracking-wider">
+                    📢 What Rahul Should Say (ASK THE COHORT)
+                  </span>
+                  <p className="text-[12.5px] font-serif font-bold text-[#1A1A1A] mt-1.5 leading-snug">
+                    "{STAGE_PLAYBOOKS[timerActiveStageIndex]?.sayAsk}"
+                  </p>
+                </div>
+                <div className="border-l-4 border-rose-500 pl-3 bg-rose-50/10 py-1 pr-2">
+                  <span className="text-[9px] font-mono font-extrabold uppercase text-rose-700 block tracking-wider">
+                    ❌ What Rahul Should AVOID Saying
+                  </span>
+                  <p className="text-[11px] font-light text-gray-500 mt-1 leading-relaxed">
+                    {STAGE_PLAYBOOKS[timerActiveStageIndex]?.sayAvoid}
+                  </p>
+                </div>
+              </div>
+
+              {/* Instructions checklist */}
+              <div className="grid sm:grid-cols-3 gap-4">
+                {STAGE_PLAYBOOKS[timerActiveStageIndex]?.prompts.map((promptText, pIdx) => {
+                  const chkId = `stage-${timerActiveStageIndex}-chk-${pIdx}`;
+                  const isChecked = !!companionCompleted[chkId];
+
+                  return (
+                    <label 
+                      key={pIdx} 
+                      className={`flex items-start gap-2.5 p-3 bg-white border border-[#E5E5E0] hover:border-gray-300 transition-colors cursor-pointer select-none rounded-none
+                        ${isChecked ? 'bg-[#FCFAF2] border-[#EAD8A0]/60' : ''}
+                      `}
+                    >
+                      <input 
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleCompanionCheckbox(chkId)}
+                        className="mt-0.5 h-4 w-4 accent-[#1A1A1A] cursor-pointer"
+                      />
+                      <div className="space-y-0.5">
+                        <span className="text-[8px] font-mono font-extrabold uppercase text-gray-400 block">
+                          Step 0{pIdx + 1} Action
+                        </span>
+                        <p className={`text-[10px] leading-relaxed text-gray-600 font-light ${isChecked ? 'line-through text-gray-300' : ''}`}>
+                          {promptText}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+
+              {/* Prompt helper alert */}
+              <div className="mt-3.5 flex justify-between items-center bg-amber-50/40 border border-[#F3EAD2]/40 px-3 py-1.5 text-[9px] font-mono text-[#A58039] gap-3">
+                <span>💡 Checking these off will save your instructional progress locally across class logins.</span>
+                <button 
+                  type="button" 
+                  onClick={() => {
+                    const nextKeys = { ...companionCompleted };
+                    STAGE_PLAYBOOKS[timerActiveStageIndex]?.prompts.forEach((_, pIdx) => {
+                      nextKeys[`stage-${timerActiveStageIndex}-chk-${pIdx}`] = true;
+                    });
+                    setCompanionCompleted(nextKeys);
+                  }}
+                  className="bg-white hover:bg-gray-100 text-[#A58039] border border-[#EAD8A0] font-mono px-2 py-0.5 uppercase font-bold text-[8.5px] cursor-pointer shrink-0"
+                >
+                  ⚡ Bulk Check Stage
+                </button>
+              </div>
+
+              {/* Principal Observation Quality Indicators Section */}
+              <div className="mt-4 border-t border-[#E5E5E0] pt-4" id="principal-observations-alignment">
+                <div className="flex justify-between items-center mb-2.5">
+                  <span className="text-[9.5px] uppercase font-mono font-bold text-gray-500 tracking-wider flex items-center gap-1.5 font-sans">
+                    <CheckSquare className="w-3.5 h-3.5 text-[#A58039]" />
+                    Principal Observation Notes & Educational Quality Indicators
+                  </span>
+                  <span className="text-[8.5px] font-mono text-[#A58039] bg-[#FCFAF2] px-2 py-0.5 border border-[#EAD8A0]/50 font-bold uppercase">
+                    Observer Framework
+                  </span>
+                </div>
+
+                <div className="bg-white border border-[#EBEBE8] p-3 rounded-none space-y-2">
+                  <div className="text-[9px] text-gray-400 font-mono leading-none">
+                    🔑 ASSESSORS & VISITORS: Live classroom evaluation markers activated in this module:
+                  </div>
+                  
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    {STAGE_OBSERVATION_CHECKLIST[timerActiveStageIndex]?.indicators.map((indicator, indIdx) => (
+                      <div key={indIdx} className="flex items-start gap-2 text-[10px] text-gray-700 bg-[#FAF7F2] border border-[#EBE8DF] p-2 font-light leading-snug">
+                        <CheckCircle2 className="w-3 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{indicator}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
 
           {/* LOWER SECTION GRID */}
@@ -1473,24 +2203,110 @@ export default function FacilitatorDashboard({
               
               <div className="space-y-5 pl-2">
                 <div>
+                  <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Quick Search / Filter Teams</label>
+                  <div className="relative mb-2">
+                    <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Type team name..."
+                      value={teamSearchQuery}
+                      onChange={(e) => setTeamSearchQuery(e.target.value)}
+                      className="w-full bg-[#F7F7F5] border border-[#E5E5E0] pl-8 pr-7 py-1.5 text-xs text-[#1A1A1A] placeholder-gray-400 focus:outline-none focus:border-[#1C1C1C] rounded-none font-sans"
+                    />
+                    {teamSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setTeamSearchQuery('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-mono font-bold focus:outline-none border-none bg-transparent cursor-pointer"
+                      >
+                        &times;
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
                   <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1">Target Assessment Team</label>
                   <select
                     value={activeTeamId}
                     onChange={(e) => onChangeActiveTeam(e.target.value)}
                     className="w-full bg-[#F7F7F5] border border-[#E5E5E0] rounded-none text-xs font-bold px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] cursor-pointer focus:ring-0"
                   >
-                    {teams.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
+                    {teams.filter((t) => t.name.toLowerCase().includes(teamSearchQuery.toLowerCase())).length === 0 ? (
+                      <option value="" disabled>No matching teams</option>
+                    ) : (
+                      teams
+                        .filter((t) => t.name.toLowerCase().includes(teamSearchQuery.toLowerCase()))
+                        .map((t) => (
+                          <option key={t.id} value={t.id}>{t.name}</option>
+                        ))
+                    )}
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-[9px] uppercase font-bold text-gray-400 block mb-1.5">Simulation Tension Factor</label>
-                  <div className="flex gap-2">
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-[9px] uppercase font-bold text-gray-400">Simulation Tension Factor</label>
+                    <span className="text-[8px] font-mono font-bold tracking-widest text-[#C5A059] uppercase animate-pulse">
+                      Hover for info
+                    </span>
+                  </div>
+                  <div className="relative flex gap-2">
+                    <AnimatePresence>
+                      {hoveredLevel && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 5, scale: 0.97 }}
+                          transition={{ duration: 0.15, ease: 'easeOut' }}
+                          className="absolute z-50 bottom-[125%] left-0 right-0 bg-[#1A1A1A] border border-[#2E2E2E] shadow-xl p-3 text-white text-xs pointer-events-none rounded-none"
+                        >
+                          <div 
+                            className="absolute top-full w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-[#1A1A1A] transition-all duration-200" 
+                            style={{ 
+                              left: hoveredLevel === 'Normal' ? '16.66%' : hoveredLevel === 'Urgent' ? '50%' : '83.33%',
+                              transform: 'translateX(-50%)'
+                            }}
+                          />
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-serif text-[11px] font-bold tracking-wider uppercase text-white flex items-center gap-1.5">
+                              <span className={`w-1.5 h-1.5 rounded-full ${
+                                hoveredLevel === 'Normal' ? 'bg-emerald-500' : hoveredLevel === 'Urgent' ? 'bg-amber-500' : 'bg-red-500'
+                              }`} />
+                              {hoveredLevel} Setting
+                            </span>
+                            <span className="font-mono text-[8px] bg-[#2E2E2E] text-gray-300 px-1.5 py-0.5 uppercase tracking-wider font-bold">
+                              {ESCALATION_DETAILS[hoveredLevel].title}
+                            </span>
+                          </div>
+                          
+                          <div className="text-[10px] text-gray-300 mt-1 font-sans leading-relaxed">
+                            {ESCALATION_DETAILS[hoveredLevel].desc}
+                          </div>
+
+                          <div className="mt-2.5 border-t border-[#2E2E2E] pt-2 space-y-1 font-mono text-[8.5px] text-gray-400">
+                            <div className="flex justify-between">
+                              <span className="uppercase text-gray-500">Timer Shift:</span>
+                              <span className="text-white font-medium">{ESCALATION_DETAILS[hoveredLevel].timerEffect}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="uppercase text-gray-500">Risk Severity:</span>
+                              <span className="text-white font-medium">{ESCALATION_DETAILS[hoveredLevel].riskLevel}</span>
+                            </div>
+                            <div className="flex justify-between items-start">
+                              <span className="uppercase text-gray-500 mr-2 shrink-0">Impact:</span>
+                              <span className="text-white text-right leading-tight font-sans text-[9px]">{ESCALATION_DETAILS[hoveredLevel].shocks}</span>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
                     {['Normal', 'Urgent', 'Critical'].map((level) => (
                       <button
                         key={level}
+                        onMouseEnter={() => setHoveredLevel(level as any)}
+                        onMouseLeave={() => setHoveredLevel(null)}
                         onClick={() => onChangeEscalationLevel(level as any)}
                         className={`flex-1 py-1.5 px-3 border text-[10px] uppercase font-bold tracking-wider rounded-none cursor-pointer transition-all
                           ${escalationLevel === level 
@@ -1524,6 +2340,35 @@ export default function FacilitatorDashboard({
                       - Deduct All (Cohort)
                     </button>
                   </div>
+                </div>
+
+                <div className="border-t border-gray-100 pt-4 space-y-3 bg-[#FCFAF5]/80 p-3 border border-[#F1E1C6]/85" id="principal-and-trial-sandbox-box">
+                  <div className="flex items-center gap-1.5">
+                    <Award className="w-4 h-4 text-[#C5A059]" />
+                    <span className="text-[10px] text-[#A58039] font-mono uppercase font-bold tracking-wider">
+                      Executive Principal & Trial Sandbox
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handlePrincipalDemoMode}
+                    className="w-full py-3 bg-[#1A1A1A] hover:bg-[#2C2C2A] text-white text-[10px] font-mono uppercase tracking-widest font-extrabold cursor-pointer rounded-none shadow-md transition-all flex items-center justify-center gap-1.5 border border-transparent"
+                  >
+                    👑 Activate Principal Demo Mode
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={injectDemoSimulationProgress}
+                    className="w-full py-2 bg-white border border-[#C5A059]/70 text-[#1A1A1A] hover:bg-[#FCFAF8] text-[9.5px] font-mono uppercase tracking-wider font-bold cursor-pointer rounded-none transition-colors block text-center"
+                  >
+                    ⚡ PREVIEW FULL CLASSROOM (Load School Demo)
+                  </button>
+
+                  <p className="text-[9px] text-[#8C877D] leading-relaxed font-light">
+                    Onboard 50 student records across 10 teams with completed 5-stage progress instantly. Ideal for live institutional inspections, reports verification, and certificate printing with zero manually pre-arranged work!
+                  </p>
                 </div>
 
                 <div className="border-t border-gray-100 pt-4">
@@ -1658,9 +2503,16 @@ export default function FacilitatorDashboard({
             </div>
 
             <div className="bg-white border border-[#E5E5E0] p-6 rounded-none shadow-xs">
-              <h4 className="font-serif text-sm font-bold text-[#1A1A1A] mb-4 border-b border-[#E5E5E0] pb-2 uppercase tracking-wider">
-                Cross-Cohort Live Overview Grid
-              </h4>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-[#E5E5E0] pb-2 mb-4 gap-3">
+                <h4 className="font-serif text-sm font-bold text-[#1A1A1A] uppercase tracking-wider">
+                  Cross-Cohort Live Overview Grid
+                </h4>
+                {teamSearchQuery && (
+                  <span className="text-[10px] font-mono bg-amber-50 text-[#C5A059] px-2 py-0.5 border border-[#EAD8A0]">
+                    Filtering by: "{teamSearchQuery}"
+                  </span>
+                )}
+              </div>
 
               <div className="overflow-x-auto whitespace-nowrap">
                 <table className="w-full text-left font-sans text-xs">
@@ -1674,26 +2526,38 @@ export default function FacilitatorDashboard({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-150 text-gray-600">
-                    {teams.map((t) => {
-                      const avgConf = Math.floor(t.students.reduce((acc, s) => acc + s.confidenceScore, 0) / t.students.length);
-                      const isSalaryLocked = t.allocation.emergency > 0;
-                      const bCount = Object.keys(t.businessEvaluations).length;
-                      return (
-                        <tr key={t.id} className={t.id === activeTeamId ? 'bg-[#F7F7F5] text-brand-navy font-semibold' : ''}>
-                          <td className="py-3 font-semibold text-[#1A1A1A]">{t.name}</td>
-                          <td className="py-3 font-mono">{avgConf}%</td>
-                          <td className="py-3 font-mono text-gray-500">₹{t.allocation.emergency.toLocaleString()}</td>
-                          <td className="py-3 font-mono">{bCount} / 5 Resolved</td>
-                          <td className="py-3">
-                            <span className={`px-2 py-0.5 rounded-none text-[9px] uppercase font-bold border
-                              ${isSalaryLocked ? 'bg-[#F4F9F2] border-[#D1E6CF] text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-800 animate-pulse'}
-                            `}>
-                              {isSalaryLocked ? 'Vesting Complete' : 'Awaiting Allocations'}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {(() => {
+                      const filtered = teams.filter((t) => t.name.toLowerCase().includes(teamSearchQuery.toLowerCase()));
+                      if (filtered.length === 0) {
+                        return (
+                          <tr>
+                            <td colSpan={5} className="py-8 text-center text-gray-400 italic font-light">
+                              No teams matched "{teamSearchQuery}". Try adjusting your filter above.
+                            </td>
+                          </tr>
+                        );
+                      }
+                      return filtered.map((t) => {
+                        const avgConf = Math.floor(t.students.reduce((acc, s) => acc + s.confidenceScore, 0) / t.students.length);
+                        const isSalaryLocked = t.allocation.emergency > 0;
+                        const bCount = Object.keys(t.businessEvaluations).length;
+                        return (
+                          <tr key={t.id} className={t.id === activeTeamId ? 'bg-[#F7F7F5] text-brand-navy font-semibold' : ''}>
+                            <td className="py-3 font-semibold text-[#1A1A1A]">{t.name}</td>
+                            <td className="py-3 font-mono">{avgConf}%</td>
+                            <td className="py-3 font-mono text-gray-500">₹{t.allocation.emergency.toLocaleString()}</td>
+                            <td className="py-3 font-mono">{bCount} / 5 Resolved</td>
+                            <td className="py-3">
+                              <span className={`px-2 py-0.5 rounded-none text-[9px] uppercase font-bold border
+                                ${isSalaryLocked ? 'bg-[#F4F9F2] border-[#D1E6CF] text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-800 animate-pulse'}
+                              `}>
+                                {isSalaryLocked ? 'Vesting Complete' : 'Awaiting Allocations'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      });
+                    })()}
                   </tbody>
                 </table>
               </div>
@@ -2410,9 +3274,15 @@ export default function FacilitatorDashboard({
                     onChange={(e) => onChangeActiveTeam(e.target.value)}
                     className="w-full bg-[#F7F7F5] border border-[#E5E5E0] rounded-none text-xs font-bold px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-brand-navy focus:ring-0 cursor-pointer"
                   >
-                    {teams.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
+                    {teams.filter((t) => t.name.toLowerCase().includes(teamSearchQuery.toLowerCase())).length === 0 ? (
+                      <option value="" disabled>No matching teams</option>
+                    ) : (
+                      teams
+                        .filter((t) => t.name.toLowerCase().includes(teamSearchQuery.toLowerCase()))
+                        .map((t) => (
+                          <option key={t.id} value={t.id}>{t.name}</option>
+                        ))
+                    )}
                   </select>
                 </div>
 
@@ -2528,9 +3398,12 @@ export default function FacilitatorDashboard({
                     className="bg-[#F7F7F5] border border-[#E5E5E0] text-[10px] font-bold px-2 py-1 rounded-none text-gray-600 focus:outline-none"
                   >
                     <option value="all">All Cohorts</option>
-                    {teams.map(t => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
+                    {teams
+                      .filter((t) => t.name.toLowerCase().includes(teamSearchQuery.toLowerCase()))
+                      .map((t) => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))
+                    }
                   </select>
                   <select
                     value={filterCategory}
@@ -2848,15 +3721,23 @@ export default function FacilitatorDashboard({
             )}
 
             {/* Report Footer Signature Block */}
+            {printIframeMessage && (
+              <div className="mt-6 p-3 bg-amber-50 border border-amber-200 text-[#855D10] text-[10px] font-mono leading-relaxed rounded-none flex items-start gap-2 animate-fade-in" id="iframe-print-warning-banner">
+                <AlertTriangle className="w-4 h-4 text-[#A58039] shrink-0 mt-0.5 animate-pulse" />
+                <div className="space-y-0.5">
+                  <span className="block font-bold uppercase tracking-wider text-[9px] text-[#A58039]">🔒 BROWSER PRINT SECURITY NOTICE</span>
+                  <p className="font-normal text-[10px] text-[#A58039] leading-relaxed">{printIframeMessage}</p>
+                </div>
+              </div>
+            )}
+
             <div className="border-t border-gray-200 mt-8 pt-6 flex justify-between items-center text-[10px] font-mono text-gray-400">
               <div>
                 <span>COHORT OBSERVER: <strong>REYOU FACULTY AGENT</strong></span>
               </div>
               <div className="flex gap-4">
                 <button
-                  onClick={() => {
-                    window.print();
-                  }}
+                  onClick={triggerSafePrint}
                   className="px-3 py-1 bg-[#1A1A1A] hover:bg-[#333333] text-white text-[9px] font-bold uppercase cursor-pointer rounded-none flex items-center space-x-1"
                 >
                   <Download className="w-3 h-3 text-[#C5A059]" />
