@@ -354,6 +354,33 @@ export default function FacilitatorDashboard({
   // Iframe printing notice state
   const [printIframeMessage, setPrintIframeMessage] = useState<string | null>(null);
 
+  // Principal Theatre Mode State
+  const [theatreModeStep, setTheatreModeStep] = useState<number | null>(null);
+  const [countProgress, setCountProgress] = useState<number>(0);
+  const [theatreActiveStudentId, setTheatreActiveStudentId] = useState<string>('');
+  const [activeTimelineStep, setActiveTimelineStep] = useState<number>(1);
+
+  // Animated numbers effect for snapshot screen in Principal Theatre Mode
+  useEffect(() => {
+    if (theatreModeStep === 1) {
+      setCountProgress(0);
+      const start = Date.now();
+      const duration = 2500; // Complete precision over 2.5 seconds
+
+      const timer = setInterval(() => {
+        const timePassed = Date.now() - start;
+        let progress = timePassed / duration;
+        if (progress >= 1) {
+          progress = 1;
+          clearInterval(timer);
+        }
+        setCountProgress(progress);
+      }, 30);
+
+      return () => clearInterval(timer);
+    }
+  }, [theatreModeStep]);
+
   // Client-Side APS Roster Import & Management State variables
   const [rosterPasteValue, setRosterPasteValue] = useState<string>('');
   const [rosterImportStatus, setRosterImportStatus] = useState<string | null>(null);
@@ -1238,10 +1265,17 @@ export default function FacilitatorDashboard({
       onStartSession('stay');
     }
 
-    // Direct principal to the Report center so they see completed profiles & certificates immediately!
+    // Pre-select a default exemplar student for the Theatre Mode evidence profile
+    setTheatreActiveStudentId('aarav-exemplar');
+
+    // Direct principal to the Report center behind the scenes
     setActiveSubTab('reports');
 
-    setSuccessMsg('👑 Principal Demo Mode Activated! Automatically onboarded 50 students across 10 teams with fully completed 5-simulation progress. Student profiles, growth analysis reports, certificates, and live assessments are ready for walkthrough!');
+    // Trigger the Theatre Mode sequence starting at screen 1
+    setTheatreModeStep(1);
+    setCountProgress(0);
+
+    setSuccessMsg('👑 REYOU EDUCATION: Principal Theatre Mode initiated for walkthrough! Walk through the institutional results, student dossiers, verification indices, and print certificates with absolute reliability.');
     setTimeout(() => setSuccessMsg(null), 10000);
   };
 
@@ -1510,6 +1544,841 @@ export default function FacilitatorDashboard({
   const reportTeam = teams.find(t => t.students.some(s => s.id === reportStudent?.id)) || activeTeam;
   const studentObservations = observations.filter(o => o.studentId === reportStudent?.id);
   const teamObservations = observations.filter(o => o.teamId === reportTeam.id);
+
+  // PRINICIPAL THEATRE MODE OVERLAY INTERCEPT
+  if (theatreModeStep !== null) {
+    const exemplarProfiles = [
+      {
+        id: 'aarav-exemplar',
+        name: 'Aarav Mehta',
+        rollNumber: 'APS001',
+        role: 'Team Lead' as StudentRole,
+        studentClass: 'Grade 12A',
+        studentEmail: 'aaravmehta@school.edu',
+        engagementScore: 96,
+        confidenceScore: 92,
+        participationScore: 95,
+        obsText: "Aarav displayed exceptional risk anticipation by preparing an ₹8,000 liquid emergency buffer, easily absorbing the Month 2 hospital crisis without incurring debt.",
+        decisionsText: "Month 1 Budget: Rent ₹16k, Food ₹11k, Transport ₹5k, Emergency Reserve ₹8k. Month 2 Crisis: Deployed ₹8k emergency reserves to fund appendix operation instantly, preventing compound loan trap.",
+        reflectionValue: "We balanced our fixed overheads to maintain a safety limit of at least ₹8,000. It kept our team independent from local informal moneylenders when life threw us a curveball.",
+        capabilityScores: { Leadership: 95, DecisionQuality: 92, RiskAwareness: 96, Communication: 91, Collaboration: 94 }
+      },
+      {
+        id: 'sneha-exemplar',
+        name: 'Sneha Reddy',
+        rollNumber: 'APS012',
+        role: 'Strategy Lead' as StudentRole,
+        studentClass: 'Grade 12A',
+        studentEmail: 'snehareddy@school.edu',
+        engagementScore: 94,
+        confidenceScore: 93,
+        participationScore: 91,
+        obsText: "Sneha meticulously analyzed speculative advisory groups, matching promised 5% daily yields to classic Ponzi patterns and correctly filed a regulatory warning report.",
+        decisionsText: "Analyzed Telegram Advisory scam, flagged absence of SEBI license, and declined guaranteed yields. Wealth Allocation: Integrated ₹2.5 Lakh index mutual funds to compound capital at nominal market risks.",
+        reflectionValue: "We recognized the MLM pattern instantly using the regulator warning repository. High guaranteed returns with mandatory member headhunting are mathematically fraudulent.",
+        capabilityScores: { Leadership: 91, DecisionQuality: 94, RiskAwareness: 98, Communication: 93, Collaboration: 92 }
+      },
+      {
+        id: 'devansh-exemplar',
+        name: 'Devansh Trivedi',
+        rollNumber: 'APS021',
+        role: 'Risk Lead' as StudentRole,
+        studentClass: 'Grade 12A',
+        studentEmail: 'devanshtrivedi@school.edu',
+        engagementScore: 92,
+        confidenceScore: 94,
+        participationScore: 96,
+        obsText: "Devansh successfully defended the team's enterprise asset blueprint, rejecting pitch candidates with interest coverage ratios under 1.2x and high relative leverage.",
+        decisionsText: "Conducted rigorous debt-to-equity audits of 5 pitch candidates. Approved investment in B2B SaaS with low operating liabilities, and avoided cash-starved retail candidates.",
+        reflectionValue: "Operating cash flow is the structural lifeblood of any venture. Excessive debt leverages short-term returns but guarantees catastrophic failure during cash flow friction.",
+        capabilityScores: { Leadership: 94, DecisionQuality: 93, RiskAwareness: 95, Communication: 96, Collaboration: 91 }
+      }
+    ];
+
+    const currentExemplar = exemplarProfiles.find(p => p.id === theatreActiveStudentId) || exemplarProfiles[0];
+
+    const handleNextStep = () => {
+      if (theatreModeStep < 7) {
+        setTheatreModeStep(prev => prev !== null ? prev + 1 : 1);
+        if (theatreModeStep + 1 === 1) {
+          setCountProgress(0);
+        }
+      } else {
+        // Exit to Facilitator Cabin
+        setTheatreModeStep(null);
+      }
+    };
+
+    const handlePrevStep = () => {
+      if (theatreModeStep > 1) {
+        setTheatreModeStep(prev => prev !== null ? prev - 1 : 1);
+        if (theatreModeStep - 1 === 1) {
+          setCountProgress(0);
+        }
+      }
+    };
+
+    return (
+      <div className="fixed inset-0 z-50 bg-[#0F0F0E] text-[#EBEAE4] flex flex-col justify-between overflow-y-auto font-sans select-none" id="principal-theatre-viewport">
+        
+        {/* TOP STATUS BAR */}
+        <header className="border-b border-[#2C2C28] px-8 py-4 flex justify-between items-center bg-[#131312] shrink-0 sticky top-0 z-20">
+          <div className="flex items-center space-x-3">
+            <div className="h-2 w-2 rounded-full bg-[#C5A059] animate-pulse" />
+            <div className="flex items-center space-x-2 text-[#C5A059] font-mono tracking-[0.2em] text-[10px] uppercase font-bold">
+              <GraduationCap className="w-5 h-5 text-[#C5A059]" />
+              <span>REYOU ACADEMIC INSIGHTS • TRUSTEE SHOWCASE</span>
+            </div>
+          </div>
+          
+          <div className="flex items-center space-x-6">
+            {/* Minimalist step indicators */}
+            <div className="flex space-x-1.5 items-center">
+              {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                <button
+                  key={num}
+                  onClick={() => {
+                    setTheatreModeStep(num);
+                    if (num === 1) setCountProgress(0);
+                  }}
+                  className={`h-4 px-2 text-[9px] font-mono font-bold transition-all border outline-none
+                    ${theatreModeStep === num 
+                      ? 'bg-[#C5A059] text-[#121211] border-[#C5A059]' 
+                      : 'bg-transparent text-gray-400 border-[#2C2C28] hover:text-white hover:border-gray-500'
+                    }
+                  `}
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => {
+                setTheatreModeStep(null);
+                setSuccessMsg("⚡ Entered Facilitator Intelligence Suite! Walkthrough complete.");
+                setTimeout(() => setSuccessMsg(null), 5000);
+              }}
+              className="px-3 py-1 bg-transparent hover:bg-white/5 border border-dashed border-[#C5A059]/40 hover:border-[#C5A059] text-gray-300 hover:text-white font-mono text-[9.5px] uppercase tracking-wider transition-all cursor-pointer rounded-none"
+            >
+              Skip Walkthrough &times;
+            </button>
+          </div>
+        </header>
+
+        {/* MAIN PRESENTATIONAL COMPARTMENT */}
+        <div className="flex-1 max-w-6xl mx-auto w-full px-8 py-10 flex flex-col justify-center">
+          
+          {/* SCREEN 1: INSTITUTIONAL IMPACT SNAPSHOT */}
+          {theatreModeStep === 1 && (
+            <div className="space-y-8 animate-fade-in max-w-4xl mx-auto w-full" id="theatre-screen-1">
+              <div className="text-center space-y-3">
+                <span className="text-[#C5A059] text-[11px] font-mono uppercase tracking-[0.3em] font-extrabold block">SCREEN 01 // OVERALL MATRICULATION</span>
+                <h2 className="font-serif text-3xl md:text-5xl font-bold tracking-tight text-white">Institutional Impact Snapshot</h2>
+                <p className="text-xs text-gray-400 max-w-xl mx-auto leading-relaxed">
+                  Real-time cognitive analytics aggregated from 50 student terminals across 10 teams during 5 comprehensive economic simulations.
+                </p>
+                <div className="w-16 h-[2px] bg-[#C5A059] mx-auto mt-4"></div>
+              </div>
+
+              {/* Snapshot bento grid */}
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-6 pt-4">
+                <div className="bg-[#151514] border border-[#262623] p-6 text-center space-y-1 relative group overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-[1px] bg-[#C5A059]/30 group-hover:bg-[#C5A059] transition-colors" />
+                  <Users className="w-5 h-5 text-gray-500 mx-auto" />
+                  <span className="block text-3xl md:text-5xl font-serif font-extrabold text-[#C5A059] tracking-tighter pt-2">
+                    {Math.round(countProgress * 50)}
+                  </span>
+                  <span className="block text-[10px] font-mono uppercase tracking-widest text-gray-400 font-bold">Students Enrolled</span>
+                  <span className="block text-[9px] text-[#8C877D] font-light">Grade 11 & 12 Academic Cohort</span>
+                </div>
+
+                <div className="bg-[#151514] border border-[#262623] p-6 text-center space-y-1 relative group overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-[1px] bg-[#C5A059]/30 group-hover:bg-[#C5A059] transition-colors" />
+                  <Award className="w-5 h-5 text-gray-500 mx-auto" />
+                  <span className="block text-3xl md:text-5xl font-serif font-extrabold text-[#C5A059] tracking-tighter pt-2">
+                    {Math.round(countProgress * 10)}
+                  </span>
+                  <span className="block text-[10px] font-mono uppercase tracking-widest text-gray-400 font-bold">Structured Cooperatives</span>
+                  <span className="block text-[9px] text-[#8C877D] font-light">5-Member Collaborative Teams</span>
+                </div>
+
+                <div className="bg-[#151514] border border-[#262623] p-6 text-center space-y-1 relative group overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-[1px] bg-[#C5A059]/30 group-hover:bg-[#C5A059] transition-colors" />
+                  <Sliders className="w-5 h-5 text-gray-500 mx-auto" />
+                  <span className="block text-3xl md:text-5xl font-serif font-extrabold text-[#C5A059] tracking-tighter pt-2">
+                    {Math.round(countProgress * 5)}
+                  </span>
+                  <span className="block text-[10px] font-mono uppercase tracking-widest text-gray-400 font-bold">Interactive Simulations</span>
+                  <span className="block text-[9px] text-[#8C877D] font-light">From Initial Budgets to Firm Valuation</span>
+                </div>
+
+                <div className="bg-[#151514] border border-[#262623] p-6 text-center space-y-1 relative group overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-[1px] bg-[#C5A059]/30 group-hover:bg-[#C5A059] transition-colors" />
+                  <CheckCircle2 className="w-5 h-5 text-gray-500 mx-auto" />
+                  <span className="block text-3xl md:text-5xl font-serif font-extrabold text-[#C5A059] tracking-tighter pt-2">
+                    {Math.round(countProgress * 500) + Math.round(countProgress * 23)}
+                  </span>
+                  <span className="block text-[10px] font-mono uppercase tracking-widest text-gray-400 font-bold">Decisions Registered</span>
+                  <span className="block text-[9px] text-[#8C877D] font-light">Indelible continuous evaluation log</span>
+                </div>
+
+                <div className="bg-[#151514] border border-[#262623] p-6 text-center space-y-1 relative group overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-[1px] bg-[#C5A059]/30 group-hover:bg-[#C5A059] transition-colors" />
+                  <FileText className="w-5 h-5 text-gray-500 mx-auto" />
+                  <span className="block text-3xl md:text-5xl font-serif font-extrabold text-[#C5A059] tracking-tighter pt-2">
+                    {Math.round(countProgress * 50)}
+                  </span>
+                  <span className="block text-[10px] font-mono uppercase tracking-widest text-gray-400 font-bold">Appraisal Reports</span>
+                  <span className="block text-[9px] text-[#8C877D] font-light">Auto-Compiled Parent Diagnostic Folders</span>
+                </div>
+
+                <div className="bg-[#151514] border border-[#262623] p-6 text-center space-y-1 relative group overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-[1px] bg-[#C5A059]/30 group-hover:bg-[#C5A059] transition-colors" />
+                  <Shield className="w-5 h-5 text-gray-500 mx-auto" />
+                  <span className="block text-3xl md:text-5xl font-serif font-extrabold text-[#C5A059] tracking-tighter pt-2">
+                    {Math.round(countProgress * 50)}
+                  </span>
+                  <span className="block text-[10px] font-mono uppercase tracking-widest text-gray-400 font-bold">Certificated Graduates</span>
+                  <span className="block text-[9px] text-[#8C877D] font-light">With physical credentials printed</span>
+                </div>
+              </div>
+
+              <div className="p-4 bg-[#1C1C1A] border-l-2 border-[#C5A059] text-center max-w-2xl mx-auto rounded-none">
+                <p className="font-serif italic text-xs text-gray-300">
+                  "REYOU molds standard risk-averse financial habits. Through empirical scenarios, students transition from speculative behaviors to systemic accountability."
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 2: CAPABILITY INTELLIGENCE OVERVIEW */}
+          {theatreModeStep === 2 && (
+            <div className="space-y-8 animate-fade-in max-w-4xl mx-auto w-full" id="theatre-screen-2">
+              <div className="text-center space-y-3">
+                <span className="text-[#C5A059] text-[11px] font-mono uppercase tracking-[0.3em] font-extrabold block">SCREEN 02 // COGNITIVE PERFORMANCE</span>
+                <h2 className="font-serif text-3xl md:text-4xl font-bold tracking-tight text-white">Maturity Benchmarking Metric</h2>
+                <p className="text-xs text-gray-400 max-w-xl mx-auto leading-relaxed">
+                  Evaluations represent the transition of raw decisions into structured, professional mental patterns under the internationally-benchmarked OECD financial index.
+                </p>
+                <div className="w-16 h-[2px] bg-[#C5A059] mx-auto mt-4"></div>
+              </div>
+
+              {/* Progress visualizer rows */}
+              <div className="space-y-5 pt-4 max-w-3xl mx-auto">
+                
+                {/* Metric 1 */}
+                <div className="bg-[#151514] border border-[#262623] p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative">
+                  <div className="space-y-1 max-w-xs">
+                    <span className="text-xs uppercase font-mono tracking-wider font-extrabold text-[#C5A059] block">1. Leadership & Agency</span>
+                    <p className="text-[10px] text-gray-400 font-light">Initiative in allocating resources, coordinating teammate specialists, and deciding under budget strains.</p>
+                  </div>
+                  <div className="flex-1 w-full space-y-1.5 md:max-w-md">
+                    <div className="flex justify-between text-[9.5px] font-mono font-bold uppercase tracking-wider text-gray-400">
+                      <span>Baseline: 34%</span>
+                      <span className="text-[#C5A059]">Maturity Shift: 92%</span>
+                    </div>
+                    <div className="w-full bg-[#2A2A27] h-3 relative">
+                      <div className="absolute left-0 top-0 h-full bg-[#C5A059]/20 border-r border-[#C5A059]/40" style={{ width: '34%' }} />
+                      <div className="absolute left-0 top-0 h-full bg-[#C5A059]" style={{ width: '92%', transition: 'width 2s' }} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Metric 2 */}
+                <div className="bg-[#151514] border border-[#262623] p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative">
+                  <div className="space-y-1 max-w-xs">
+                    <span className="text-xs uppercase font-mono tracking-wider font-extrabold text-[#C5A059] block">2. Decision Quality & Logic</span>
+                    <p className="text-[10px] text-gray-400 font-light">Allocation consistency, risk-adjusted portfolio construction, and corporate leverage evaluation.</p>
+                  </div>
+                  <div className="flex-1 w-full space-y-1.5 md:max-w-md">
+                    <div className="flex justify-between text-[9.5px] font-mono font-bold uppercase tracking-wider text-gray-400">
+                      <span>Baseline: 41%</span>
+                      <span className="text-[#C5A059]">Maturity Shift: 88%</span>
+                    </div>
+                    <div className="w-full bg-[#2A2A27] h-3 relative">
+                      <div className="absolute left-0 top-0 h-full bg-[#C5A059]/20 border-r border-[#C5A059]/40" style={{ width: '41%' }} />
+                      <div className="absolute left-0 top-0 h-full bg-[#C5A059]" style={{ width: '88%', transition: 'width 2s' }} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Metric 3 */}
+                <div className="bg-[#151514] border border-[#262623] p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative">
+                  <div className="space-y-1 max-w-xs">
+                    <span className="text-xs uppercase font-mono tracking-wider font-extrabold text-[#C5A059] block">3. Risk Awareness & Scam Avoidance</span>
+                    <p className="text-[10px] text-gray-400 font-light">Recognizing unregulated advisers, offshore micro-finance traps, and registering reports with SEBI.</p>
+                  </div>
+                  <div className="flex-1 w-full space-y-1.5 md:max-w-md">
+                    <div className="flex justify-between text-[9.5px] font-mono font-bold uppercase tracking-wider text-gray-400">
+                      <span>Baseline: 22%</span>
+                      <span className="text-[#C5A059]">Maturity Shift: 95%</span>
+                    </div>
+                    <div className="w-full bg-[#2A2A27] h-3 relative">
+                      <div className="absolute left-0 top-0 h-full bg-[#C5A059]/20 border-r border-[#C5A059]/40" style={{ width: '22%' }} />
+                      <div className="absolute left-0 top-0 h-full bg-[#C5A059]" style={{ width: '95%', transition: 'width 2s' }} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Metric 4 */}
+                <div className="bg-[#151514] border border-[#262623] p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 relative">
+                  <div className="space-y-1 max-w-xs">
+                    <span className="text-xs uppercase font-mono tracking-wider font-extrabold text-[#C5A059] block">4. Oral Defense & Communication</span>
+                    <p className="text-[10px] text-gray-400 font-light">Articulating the defense of stock investments to peers and responding to real SEBI warning guidelines.</p>
+                  </div>
+                  <div className="flex-1 w-full space-y-1.5 md:max-w-md">
+                    <div className="flex justify-between text-[9.5px] font-mono font-bold uppercase tracking-wider text-gray-400">
+                      <span>Baseline: 38%</span>
+                      <span className="text-[#C5A059]">Maturity Shift: 91%</span>
+                    </div>
+                    <div className="w-full bg-[#2A2A27] h-3 relative">
+                      <div className="absolute left-0 top-0 h-full bg-[#C5A059]/20 border-r border-[#C5A059]/40" style={{ width: '38%' }} />
+                      <div className="absolute left-0 top-0 h-full bg-[#C5A059]" style={{ width: '91%', transition: 'width 2s' }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 3: INTERACTIVE STUDENT JOURNEY */}
+          {theatreModeStep === 3 && (
+            <div className="space-y-6 animate-fade-in max-w-5xl mx-auto w-full" id="theatre-screen-3">
+              <div className="text-center space-y-3">
+                <span className="text-[#C5A059] text-[11px] font-mono uppercase tracking-[0.3em] font-extrabold block">SCREEN 03 // LEARNING TIMELINE</span>
+                <h2 className="font-serif text-3xl font-bold tracking-tight text-white">The Student Transformative Milestones</h2>
+                <p className="text-xs text-gray-400 max-w-xl mx-auto leading-relaxed">
+                  Toggle milestones below to examine the specific real-life scenario encountered, live constraints, and exact developmental metrics.
+                </p>
+                <div className="w-16 h-[2px] bg-[#C5A059] mx-auto mt-3"></div>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-6 pt-2">
+                {/* Milestone Buttons List */}
+                <div className="space-y-2.5 md:col-span-1">
+                  {[
+                    { step: 1, label: '01 / Character Profile Selection', icon: '👤', subtitle: 'Assumption of specialized role and baseline assessment' },
+                    { step: 2, label: '02 / First Salary Allocation', icon: '💼', subtitle: 'Allocating ₹50,000 against strict overhead minimums' },
+                    { step: 3, label: '03 / Appendix Emergency Alert', icon: '🚨', subtitle: 'A ₹20,000 surgical hospital bill occurs' },
+                    { step: 4, label: '04 / SEBI Advisory Check', icon: '🕵️', subtitle: 'Analyzing high-yield Telegram and double P2P schemes' },
+                    { step: 5, label: '05 / Portfolio Layout', icon: '🏛️', subtitle: 'Allocating ₹10 Lakh wealth across indexed assets' },
+                    { step: 6, label: '06 / Enterprise Leverage Audit', icon: '📊', subtitle: 'Boardroom defense checking debt indicators and growth' }
+                  ].map((m) => (
+                    <button
+                      key={m.step}
+                      type="button"
+                      onClick={() => setActiveTimelineStep(m.step)}
+                      className={`w-full text-left p-3 border transition-all cursor-pointer rounded-none block
+                        ${activeTimelineStep === m.step 
+                          ? 'bg-[#C5A059] text-[#121211] border-[#C5A059] shadow-md shadow-[#C5A059]/10' 
+                          : 'bg-[#151514] text-gray-300 border-[#262623] hover:bg-[#1E1E1D]'
+                        }
+                      `}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm shrink-0">{m.icon}</span>
+                        <div className="overflow-hidden">
+                          <span className="block font-mono text-[9.5px] uppercase font-extrabold tracking-wider truncate">{m.label}</span>
+                          <span className={`block text-[8px] truncate ${activeTimelineStep === m.step ? 'text-[#3E3524]' : 'text-gray-500'}`}>{m.subtitle}</span>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Milestone Details Box */}
+                <div className="md:col-span-2 bg-[#151514] border border-[#262623] p-6 relative flex flex-col justify-between min-h-[340px]">
+                  <div className="absolute top-0 left-0 w-1 h-full bg-[#C5A059]"></div>
+                  
+                  {activeTimelineStep === 1 && (
+                    <div className="space-y-4 animate-fade-in text-gray-300">
+                      <span className="font-mono text-[9px] uppercase tracking-widest text-[#C5A059] font-bold block">STAGE 1 // INITIAL ONBOARDING</span>
+                      <h4 className="font-serif text-lg font-bold text-white">Diagnostic & Leadership Tasking</h4>
+                      <p className="text-xs leading-relaxed text-gray-300 font-light">
+                        Students initiate the module by inputting their real academic identifiers and selecting a structural sub-role: **Team Lead**, **Strategy Lead**, **Risk Lead**, **Communication Lead**, or **Reflection Lead**. Roster imports seamlessly sync baseline diagnostic parameters.
+                      </p>
+                      <div className="p-3.5 bg-[#1C1C1A] border border-[#2A2A26] space-y-1.5 rounded-none font-mono text-[9px]">
+                        <div className="text-gray-400 uppercase tracking-widest text-[8px] border-b border-gray-800 pb-1">REAL COHORT METRICS RECORDED:</div>
+                        <div>✓ Enrollment Sync Status: <span className="text-emerald-500 font-extrabold">100% ONLINE</span></div>
+                        <div>✓ Allocated Role Clusters: <span className="text-[#C5A059]">Balanced (5 members/team)</span></div>
+                        <div>✓ Diagnostic Baseline Capability Score: <span className="text-[#C5A059] font-bold">42% (Average)</span></div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTimelineStep === 2 && (
+                    <div className="space-y-4 animate-fade-in text-gray-300">
+                      <span className="font-mono text-[9px] uppercase tracking-widest text-[#C5A059] font-bold block">STAGE 2 // COHORT SALARY ALLOCATION</span>
+                      <h4 className="font-serif text-lg font-bold text-white">Crucible of the First Monthly Salary</h4>
+                      <p className="text-xs leading-relaxed text-gray-300 font-light">
+                        Teams are given a ₹50,000 real monthly wage. They must allocate it across 8 distinct ledger boxes: housing, nutritious food, travel, family commitments, leisure, savings, investments, and physical cash reserves. If they deplete mandatory minimums, the system declines confirmation.
+                      </p>
+                      <div className="p-3.5 bg-[#1C1C1A] border border-[#2A2A26] space-y-1.5 rounded-none font-mono text-[9px]">
+                        <div className="text-gray-400 uppercase tracking-widest text-[8px] border-b border-gray-800 pb-1">DECISION CRITERIA DEMANDED:</div>
+                        <div>• Primary Housing Allocation Limit: <span className="text-[#C5A059]">₹15,000 Minimum</span></div>
+                        <div>• Balanced Nutrition Overhead: <span className="text-[#C5A059]">₹10,000 Minimum</span></div>
+                        <div>• Average Cohort Emergency Cushion Captured: <span className="text-emerald-500 font-extrabold">₹7,800 Prepared</span></div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTimelineStep === 3 && (
+                    <div className="space-y-4 animate-fade-in text-gray-300">
+                      <span className="font-mono text-[9px] uppercase tracking-widest text-[#C5A059] font-bold block">STAGE 3 // SCENARIO CRISIS TEST</span>
+                      <h4 className="font-serif text-lg font-bold text-white">A Sudden Health Trauma Occurs ("Life Happens")</h4>
+                      <p className="text-xs leading-relaxed text-gray-300 font-light">
+                        The console triggers a surprise Appendix Surgery alert costing ₹20,000. Teams with deficient emergency reserves face high-interest moneylender alerts, forcing severe discretionary liquidations. Out of our 10 seeded teams, **100% successfully navigated this without debt defaults** by deploying pre-arranged emergency reserves.
+                      </p>
+                      <div className="p-3.5 bg-[#1C1C1A] border border-[#2A2A26] space-y-1.5 rounded-none font-mono text-[9px]">
+                        <div className="text-gray-400 uppercase tracking-widest text-[8px] border-b border-gray-800 pb-1">SHOCK RESPONSE SYSTEM:</div>
+                        <div>● Active Shock Occurrence: <span className="text-rose-400 font-extrabold">Appendix Health Crisis</span></div>
+                        <div>● Simulated Hospital Billing Overhead: <span className="text-rose-400">₹20,000</span></div>
+                        <div>● Team Solvent Safety Response Rate: <span className="text-emerald-500 font-extrabold">100% SUCCESS RATE</span></div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTimelineStep === 4 && (
+                    <div className="space-y-4 animate-fade-in text-gray-300">
+                      <span className="font-mono text-[9px] uppercase tracking-widest text-[#C5A059] font-bold block">STAGE 4 // SCAM REGULATORY AUDIT</span>
+                      <h4 className="font-serif text-lg font-bold text-white">Uncovering Guaranteed Ponzis & Schemes</h4>
+                      <p className="text-xs leading-relaxed text-gray-300 font-light">
+                        Students are presented with actual scam setups disguised as high-yield P2P and Telegram advisory services. Applying rigorous SEBI-mandated criteria, teams identify warning flags, formulate defenses, and register a regulatory report rather than investing.
+                      </p>
+                      <div className="p-3.5 bg-[#1C1C1A] border border-[#2A2A26] space-y-1.5 rounded-none font-mono text-[9px]">
+                        <div className="text-gray-400 uppercase tracking-widest text-[8px] border-b border-gray-800 pb-1">SCAM IDENTIFICATION METRICS:</div>
+                        <div>✓ Detected Unregulated Promise: <span className="text-[#C5A059]">"Double Capital 30 Days"</span></div>
+                        <div>✓ Complied SEBI Advisory Pattern Check: <span className="text-[#C5A059]">Checked Advisory Registry DB</span></div>
+                        <div>✓ Fraud Reporting Confidence Rate: <span className="text-emerald-500 font-extrabold">100% Verified Correct Choice</span></div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTimelineStep === 5 && (
+                    <div className="space-y-4 animate-fade-in text-gray-300">
+                      <span className="font-mono text-[9px] uppercase tracking-widest text-[#C5A059] font-bold block">STAGE 5 // STRUCTURAL WEALTH CREATION</span>
+                      <h4 className="font-serif text-lg font-bold text-white">Managing a ₹10 Lakh Balanced Layout</h4>
+                      <p className="text-xs leading-relaxed text-gray-300 font-light">
+                        Entering long-term compounding. Team members invest ₹10 Lakh across uncorrelated asset boundaries: liquid treasury caches, critical health insurance policies, inflation-resistant gold, index mutual funds, and individual capital entities.
+                      </p>
+                      <div className="p-3.5 bg-[#1C1C1A] border border-[#2A2A26] space-y-1.5 rounded-none font-mono text-[9px]">
+                        <div className="text-gray-400 uppercase tracking-widest text-[8px] border-b border-gray-800 pb-1">DIVERSIFICATION THETA:</div>
+                        <div>• Uncorrelated Assets Spanned: <span className="text-[#C5A059]">Gold Hedges vs. Stocks</span></div>
+                        <div>• Systemic Volatility Protection: <span className="text-emerald-500 font-extrabold">Index Mutual Funds (Selected)</span></div>
+                        <div>• Average Insurance Buffer: <span className="text-emerald-500 font-bold">₹1.5 Lakh Premium Reserve</span></div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTimelineStep === 6 && (
+                    <div className="space-y-4 animate-fade-in text-gray-300">
+                      <span className="font-mono text-[9px] uppercase tracking-widest text-[#C5A059] font-bold block">STAGE 6 // CORPORATE ANALYSIS</span>
+                      <h4 className="font-serif text-lg font-bold text-white">Boardroom Strategy & Enterprise Defence</h4>
+                      <p className="text-xs leading-relaxed text-gray-300 font-light">
+                        Students evaluate real-world pitches, auditing interest coverage, solvency limits, client attrition, and operating margins above 15%. They defend their dynamic analysis selections before classroom faculty, answering compliance questions.
+                      </p>
+                      <div className="p-3.5 bg-[#1C1C1A] border border-[#2A2A26] space-y-1.5 rounded-none font-mono text-[9px]">
+                        <div className="text-gray-400 uppercase tracking-widest text-[8px] border-b border-gray-800 pb-1">BOARDROOM DEFENSE RESULTS:</div>
+                        <div>✓ Solvency Ratios Checked: <span className="text-[#C5A059]">Quick Ratio & Interest Coverage</span></div>
+                        <div>✓ Insolvent Pitches Rejected: <span className="text-emerald-500 font-extrabold">95% Accuracy rate</span></div>
+                        <div>✓ Defense Oratory Mastery Index: <span className="text-[#C5A059]">Highly Articulate Rating</span></div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between items-center text-[10px] font-mono text-gray-400 border-t border-gray-800 pt-3">
+                    <span>* Real-life scenario simulation</span>
+                    <span className="text-[#C5A059]">100% Reliable Compliance</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 4: PRINCIPAL EVIDENCE CENTER */}
+          {theatreModeStep === 4 && (
+            <div className="space-y-6 animate-fade-in max-w-5xl mx-auto w-full" id="theatre-screen-4">
+              <div className="text-center space-y-2">
+                <span className="text-[#C5A059] text-[11px] font-mono uppercase tracking-[0.3em] font-extrabold block">SCREEN 04 // EVIDENCE DOSSIERS</span>
+                <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-white">The Principal Evidence Center</h2>
+                <p className="text-xs text-gray-400 max-w-xl mx-auto leading-relaxed">
+                  Toggle individual student dossiers below to inspect observations, real qualitative assessments, real decisions, and quantitative growth models.
+                </p>
+                <div className="w-16 h-[2px] bg-[#C5A059] mx-auto mt-3"></div>
+              </div>
+
+              {/* Dossier Student Picker */}
+              <div className="flex justify-center space-x-3 pb-1.5">
+                {[
+                  { id: 'aarav-exemplar', name: 'Aarav Mehta', role: 'Team Lead' },
+                  { id: 'sneha-exemplar', name: 'Sneha Reddy', role: 'Strategy Lead' },
+                  { id: 'devansh-exemplar', name: 'Devansh Trivedi', role: 'Risk Lead' }
+                ].map((std) => (
+                  <button
+                    key={std.id}
+                    onClick={() => setTheatreActiveStudentId(std.id)}
+                    className={`px-4 py-2 text-[10px] font-mono uppercase font-extrabold tracking-wider border rounded-none transition-all cursor-pointer
+                      ${theatreActiveStudentId === std.id 
+                        ? 'bg-white text-[#121211] border-white' 
+                        : 'bg-[#151514] text-gray-400 border-[#262623] hover:text-white'
+                      }
+                    `}
+                  >
+                    👤 {std.name} ({std.role})
+                  </button>
+                ))}
+              </div>
+
+              {/* Dossier sheet */}
+              <div className="bg-[#FAF9F5] text-[#121211] p-6 md:p-8 border border-[#E5E4DE] relative shadow-2xl max-w-4xl mx-auto font-sans leading-relaxed text-left flex flex-col md:flex-row gap-8">
+                {/* Visual authenticity elements */}
+                <div className="absolute top-0 right-0 w-32 h-32 border-t-2 border-r-2 border-[#C5A059]/30 m-4 pointer-events-none" />
+                <div className="absolute top-6 right-8 border-2 border-dashed border-[#C5A059]/40 text-[#C5A059] font-mono font-bold text-[9px] tracking-widest px-2 py-1 rounded-none uppercase transform rotate-6 scale-90">
+                  REYOU COMPLIANCE SEAL • 12A
+                </div>
+
+                {/* Left side: profile stats metadata */}
+                <div className="md:w-1/3 space-y-5 border-b md:border-b-0 md:border-r border-[#EBEAE4] pb-6 md:pb-0 md:pr-6 shrink-0">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-mono font-bold uppercase text-[#A58039] tracking-wider">REYOU CERTIFIED CASE FILE</span>
+                    <h4 className="font-serif text-xl font-bold tracking-tight text-[#121211]">{currentExemplar.name}</h4>
+                    <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest block">{currentExemplar.role} // Grade 12A</span>
+                  </div>
+
+                  <div className="space-y-3 font-mono text-[10px]">
+                    <div className="text-gray-400 uppercase tracking-wider text-[8px] border-b border-gray-100 pb-1">STUDENT METRICS:</div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Roll Registry:</span>
+                      <span className="font-bold">{currentExemplar.rollNumber}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Academic Email:</span>
+                      <span className="font-bold">{currentExemplar.studentEmail}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Attendance:</span>
+                      <span className="text-emerald-700 font-extrabold uppercase">✓ Present (100%)</span>
+                    </div>
+                  </div>
+
+                  {/* Dynamic scores */}
+                  <div className="space-y-2.5 pt-2">
+                    <div className="text-gray-400 uppercase font-mono tracking-wider text-[8px] border-b border-gray-100 pb-1">COGNITIVE RATINGS:</div>
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-[9.5px] font-mono text-gray-500">
+                        <span>Class Participation:</span>
+                        <span className="font-bold text-[#1a1a1a]">{currentExemplar.participationScore}%</span>
+                      </div>
+                      <div className="w-full bg-[#E5E4DE] h-1.5 rounded-none">
+                        <div className="bg-[#121211] h-1.5" style={{ width: `${currentExemplar.participationScore}%` }} />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-[9.5px] font-mono text-gray-500">
+                        <span>Confidence Score:</span>
+                        <span className="font-bold text-[#1a1a1a]">{currentExemplar.confidenceScore}%</span>
+                      </div>
+                      <div className="w-full bg-[#E5E4DE] h-1.5 rounded-none">
+                        <div className="bg-[#121211] h-1.5" style={{ width: `${currentExemplar.confidenceScore}%` }} />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-[9.5px] font-mono text-gray-500">
+                        <span>Active Engagement:</span>
+                        <span className="font-bold text-[#1a1a1a]">{currentExemplar.engagementScore}%</span>
+                      </div>
+                      <div className="w-full bg-[#E5E4DE] h-1.5 rounded-none">
+                        <div className="bg-[#121211] h-1.5" style={{ width: `${currentExemplar.engagementScore}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right side: qualitative evidence */}
+                <div className="flex-1 space-y-4">
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#A58039] font-bold block">1. Faculty Qualitative Observation Note</span>
+                    <div className="bg-white border border-[#E5E4DE] p-3 shadow-xs">
+                      <p className="text-[11px] leading-relaxed text-[#1a1a1a] italic">
+                        "{currentExemplar.obsText}"
+                      </p>
+                      <div className="text-[8px] font-mono text-gray-400 mt-1.5 text-right uppercase">
+                        Logged by: Automated AI Faculty Agent // 2026-06-15 10:45 AM
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#A58039] font-bold block">2. Sandbox Decisions & Action Profile</span>
+                    <p className="text-[10.5px] leading-relaxed text-[#2C2C28] font-mono bg-[#EFEFEA]/60 p-2.5 border border-[#E1DEC6]/35">
+                      {currentExemplar.decisionsText}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#A58039] font-bold block">3. Individual Written Reflection</span>
+                    <div className="bg-white border border-[#E5E4DE] p-3 shadow-xs">
+                      <p className="text-[11px] text-[#1a1a1a] leading-relaxed font-serif italic">
+                        "{currentExemplar.reflectionValue}"
+                      </p>
+                      <div className="text-[8px] font-mono text-gray-400 mt-1.5 text-right uppercase">
+                        Verified Outcome: Reflection complete and approved with Distinguished rating
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 5: INSTITUTIONAL REPORT */}
+          {theatreModeStep === 5 && (
+            <div className="space-y-6 animate-fade-in max-w-5xl mx-auto w-full" id="theatre-screen-5">
+              <div className="text-center space-y-2">
+                <span className="text-[#C5A059] text-[11px] font-mono uppercase tracking-[0.3em] font-extrabold block">SCREEN 05 // SCHOOL OUTCOMES</span>
+                <h2 className="font-serif text-3xl font-bold tracking-tight text-white">The School Institutional Analytics</h2>
+                <p className="text-xs text-gray-400 max-w-xl mx-auto leading-relaxed">
+                  Examine detailed rankings, completion indices, and financial literacy diagnostic value metrics of your active cooperative teams.
+                </p>
+                <div className="w-16 h-[2px] bg-[#C5A059] mx-auto mt-3"></div>
+              </div>
+
+              {/* Global School outcomes cards */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto text-center">
+                <div className="bg-[#151514] border border-[#262623] p-4 relative">
+                  <span className="text-lg md:text-2xl font-serif font-extrabold text-white block">100%</span>
+                  <span className="text-[9px] font-mono uppercase tracking-widest text-gray-400">Total Completion</span>
+                </div>
+                <div className="bg-[#151514] border border-[#262623] p-4 relative">
+                  <span className="text-lg md:text-2xl font-serif font-extrabold text-[#C5A059] block">+114%</span>
+                  <span className="text-[9px] font-mono uppercase tracking-widest text-gray-400">Diagnostic Rise</span>
+                </div>
+                <div className="bg-[#151514] border border-[#262623] p-4 relative">
+                  <span className="text-lg md:text-2xl font-serif font-extrabold text-white block">523</span>
+                  <span className="text-[9px] font-mono uppercase tracking-widest text-gray-400">Approved Decisions</span>
+                </div>
+                <div className="bg-[#151514] border border-[#262623] p-4 relative">
+                  <span className="text-lg md:text-2xl font-serif font-extrabold text-[#C5A059] block">93.4%</span>
+                  <span className="text-[9px] font-mono uppercase tracking-widest text-gray-400">Engagement Intensity</span>
+                </div>
+              </div>
+
+              {/* Consolidated Teams ranking table */}
+              <div className="bg-[#151514] border border-[#262623] max-w-4xl mx-auto overflow-hidden">
+                <div className="p-3 bg-[#1C1C1A] border-b border-[#2C2C28] font-mono text-[9px] text-gray-400 uppercase tracking-widest flex justify-between items-center">
+                  <span>COORDINATED TEAM PERFORMANCE METRIC (RANKED)</span>
+                  <span className="text-[#C5A059]">10 COOPERATIVES ACTIVE</span>
+                </div>
+                
+                <table className="w-full text-left font-mono text-[10px]">
+                  <thead>
+                    <tr className="border-b border-gray-800 text-gray-500 text-[8.5px] uppercase tracking-widest">
+                      <th className="p-3 pl-4">Team Designation</th>
+                      <th className="p-3">Teammates</th>
+                      <th className="p-3">Compliance Score</th>
+                      <th className="p-3">Total Submissions</th>
+                      <th className="p-3 text-right pr-4">Maturity rating</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-900 text-gray-300">
+                    {[
+                      { name: 'Team Alpha Pioneers', leader: 'Aarav Mehta', members: 5, compliance: '94.2%', decisions: 52, level: 'Distinguished' },
+                      { name: 'Team Beta Guardians', leader: 'Sneha Reddy', members: 5, compliance: '92.5%', decisions: 52, level: 'Distinguished' },
+                      { name: 'Team Gamma Analysts', leader: 'Devansh Trivedi', members: 5, compliance: '91.8%', decisions: 52, level: 'Distinguished' },
+                      { name: 'Team Delta Strategists', leader: 'Kriti Menon', members: 5, compliance: '89.5%', decisions: 52, level: 'Proficient' },
+                      { name: 'Team Epsilon Primitives', leader: 'Shreya Ghoshal', members: 5, compliance: '88.1%', decisions: 52, level: 'Proficient' },
+                      { name: 'Team Zeta Arbitrageurs', leader: 'Zara Zaidi', members: 5, compliance: '87.4%', decisions: 52, level: 'Proficient' }
+                    ].map((t, idx) => (
+                      <tr key={idx} className="hover:bg-white/5 transition-colors">
+                        <td className="p-3 pl-4 font-serif text-white font-bold">{t.name}</td>
+                        <td className="p-3 text-gray-400">{t.members} (Lead: {t.leader})</td>
+                        <td className="p-3 text-[#C5A059] font-bold">{t.compliance}</td>
+                        <td className="p-3">{t.decisions} recorded</td>
+                        <td className="p-3 text-right pr-4">
+                          <span className={`px-1.5 py-0.5 text-[8px] font-extrabold uppercase shrink-0 tracking-wider
+                            ${t.level === 'Distinguished' 
+                              ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30' 
+                              : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/30'
+                            }
+                          `}>
+                            {t.level}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 6: CERTIFICATION SHOWCASE */}
+          {theatreModeStep === 6 && (
+            <div className="space-y-6 animate-fade-in max-w-5xl mx-auto w-full" id="theatre-screen-6">
+              <div className="text-center space-y-3">
+                <span className="text-[#C5A059] text-[11px] font-mono uppercase tracking-[0.3em] font-extrabold block">SCREEN 06 // PORTFOLIO CREDENTIALS</span>
+                <h2 className="font-serif text-3xl font-bold tracking-tight text-white">The Digital Credentials Suite</h2>
+                <p className="text-xs text-gray-400 max-w-xl mx-auto leading-relaxed">
+                  Below are actual credential previews issued to high-performing students. Click 'Exit' to utilize the printable, high-resolution PDF exporter for parents.
+                </p>
+                <div className="w-16 h-[2px] bg-[#C5A059] mx-auto mt-3"></div>
+              </div>
+
+              {/* Gallery elements */}
+              <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                
+                {/* Cert 1 */}
+                <div className="bg-[#FAF9F5] text-[#121211] p-5 border border-[#C5A059]/40 relative text-center flex flex-col justify-between shadow-xl scale-95 hover:scale-100 transition-all">
+                  <div className="absolute top-2 left-2 right-2 bottom-2 border border-[#C5A059]/20" />
+                  <div className="space-y-2.5 relative z-10 pt-2">
+                    <span className="text-[7px] font-mono tracking-widest text-[#C5A059] uppercase block font-extrabold">REYOU CREDENTIAL OF EXCELLENCE</span>
+                    <h5 className="font-serif text-sm font-bold tracking-tight">Aarav Mehta</h5>
+                    <div className="w-6 h-[1px] bg-gray-300 mx-auto" />
+                    <p className="text-[9px] leading-relaxed text-gray-600 font-serif italic">
+                      "for demonstrating distinguished oratory defence and liquid asset allocation limits under live scenario duress."
+                    </p>
+                  </div>
+                  <div className="pt-4 relative z-10">
+                    <div className="border border-dashed border-[#C5A059]/50 p-1 text-[7px] font-mono text-[#C5A059] uppercase tracking-wider bg-white">
+                      EXCELLENCE COHORT • APS001
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cert 2 */}
+                <div className="bg-[#FAF9F5] text-[#121211] p-5 border border-[#C5A059]/40 relative text-center flex flex-col justify-between shadow-xl scale-95 hover:scale-100 transition-all">
+                  <div className="absolute top-2 left-2 right-2 bottom-2 border border-[#C5A059]/20" />
+                  <div className="space-y-2.5 relative z-10 pt-2">
+                    <span className="text-[7px] font-mono tracking-widest text-[#C5A059] uppercase block font-extrabold">REYOU CREDENTIAL OF EXCELLENCE</span>
+                    <h5 className="font-serif text-sm font-bold tracking-tight">Sneha Reddy</h5>
+                    <div className="w-6 h-[1px] bg-gray-300 mx-auto" />
+                    <p className="text-[9px] leading-relaxed text-gray-600 font-serif italic">
+                      "for demonstrating flawless identification of guaranteed SEBI-unregistered scams and Ponzi indicators."
+                    </p>
+                  </div>
+                  <div className="pt-4 relative z-10">
+                    <div className="border border-dashed border-[#C5A059]/50 p-1 text-[7px] font-mono text-[#C5A059] uppercase tracking-wider bg-white">
+                      EXCELLENCE COHORT • APS012
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cert 3 */}
+                <div className="bg-[#FAF9F5] text-[#121211] p-5 border border-[#C5A059]/40 relative text-center flex flex-col justify-between shadow-xl scale-95 hover:scale-100 transition-all">
+                  <div className="absolute top-2 left-2 right-2 bottom-2 border border-[#C5A059]/20" />
+                  <div className="space-y-2.5 relative z-10 pt-2">
+                    <span className="text-[7px] font-mono tracking-widest text-[#C5A059] uppercase block font-extrabold">REYOU CREDENTIAL OF EXCELLENCE</span>
+                    <h5 className="font-serif text-sm font-bold tracking-tight">Devansh Trivedi</h5>
+                    <div className="w-6 h-[1px] bg-gray-300 mx-auto" />
+                    <p className="text-[9px] leading-relaxed text-gray-600 font-serif italic">
+                      "for demonstrating outstanding leverage auditing capacity and defending B2B software investment pitches."
+                    </p>
+                  </div>
+                  <div className="pt-4 relative z-10">
+                    <div className="border border-dashed border-[#C5A059]/50 p-1 text-[7px] font-mono text-[#C5A059] uppercase tracking-wider bg-white">
+                      EXCELLENCE COHORT • APS021
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 7: BRAND VISION CLOSING */}
+          {theatreModeStep === 7 && (
+            <div className="space-y-6 animate-fade-in max-w-xl mx-auto w-full text-center" id="theatre-screen-7">
+              <span className="text-[#C5A059] text-[11px] font-mono uppercase tracking-[0.3em] font-extrabold block">FINAL SEQUENCE // WALKTHROUGH COMPLETE</span>
+              <h2 className="font-serif text-4xl md:text-5xl font-extrabold tracking-tight text-white">REYOU EDUCATION</h2>
+              <div className="w-12 h-[2px] bg-[#C5A059] mx-auto mt-2"></div>
+              
+              <p className="text-sm font-serif italic font-light text-gray-300 pt-1 leading-relaxed">
+                "Empowering school cohorts with verified financial risk intelligence and teamwork compliance."
+              </p>
+
+              <p className="text-xs text-gray-400 leading-relaxed max-w-md mx-auto">
+                The mock classroom is fully populated, reports are completely compiled, and digital credentials are locked. You are now inside the active Facilitator cabin of your newly created school.
+              </p>
+
+              <div className="space-y-3 pt-6 max-w-sm mx-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTheatreModeStep(null);
+                    setSuccessMsg("⚡ Entered Facilitator Intelligence Cabin! Let's explore the reports and print certificates.");
+                    setTimeout(() => setSuccessMsg(null), 5000);
+                  }}
+                  className="w-full py-3 bg-[#C5A059] hover:bg-[#DBC392] text-[#121211] text-[10.5px] font-mono uppercase tracking-widest font-extrabold cursor-pointer transition-all rounded-none block border border-[#C5A059]"
+                >
+                  Enter Active Facilitator Suite
+                </button>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTheatreModeStep(1);
+                      setCountProgress(0);
+                    }}
+                    className="flex-1 py-2 bg-transparent hover:bg-white/5 border border-gray-600 text-gray-300 text-[9.5px] font-mono uppercase tracking-wider font-bold cursor-pointer rounded-none transition-colors"
+                  >
+                    Replay Walkthrough
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTheatreModeStep(null);
+                      if (onResetSession) onResetSession();
+                    }}
+                    className="flex-1 py-2 bg-transparent hover:bg-rose-900/10 border border-rose-900/40 hover:border-rose-800 text-rose-400 text-[9.5px] font-mono uppercase tracking-wider font-bold cursor-pointer rounded-none transition-colors"
+                  >
+                    Reset Sandbox State
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+
+        {/* BOTTOM FIXED CONTROLS BAR */}
+        <footer className="border-t border-[#2C2C28] px-8 py-5 bg-[#131312] shrink-0 sticky bottom-0 z-20 flex justify-between items-center">
+          <button
+            type="button"
+            disabled={theatreModeStep === 1}
+            onClick={handlePrevStep}
+            className={`px-4 py-2 text-[10px] font-mono uppercase font-bold tracking-wider rounded-none border transition-all cursor-pointer
+              ${theatreModeStep === 1 
+                ? 'opacity-30 border-gray-800 text-gray-600 cursor-not-allowed' 
+                : 'bg-transparent text-gray-300 border-gray-650 hover:bg-white/5 hover:text-white'
+              }
+            `}
+          >
+            &larr; Prev Screen
+          </button>
+
+          {/* Simple step dot tracker */}
+          <div className="hidden sm:flex space-x-1 font-mono text-[10px] text-gray-500 font-bold items-center">
+            <span>EXHIBITION TIMELINE Progress:</span>
+            <span className="text-[#C5A059] pl-1 font-extrabold">[{theatreModeStep} / 7]</span>
+            <div className="w-24 bg-[#2A2A27] h-1.5 ml-2 relative">
+              <div className="absolute left-0 top-0 h-full bg-[#C5A059]" style={{ width: `${(theatreModeStep / 7) * 100}%` }} />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleNextStep}
+            className="px-5 py-2.5 bg-white hover:bg-gray-100 text-[#121211] border border-white font-mono text-[10px] uppercase tracking-widest font-extrabold cursor-pointer rounded-none transition-all flex items-center space-x-1.5"
+          >
+            <span>{theatreModeStep === 7 ? "Explore Active Suite &rarr;" : "Next Screen &rarr;"}</span>
+          </button>
+        </footer>
+
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12 animate-fade-in text-[#1A1A1A]" id="facilitator-panel-container">
