@@ -30,6 +30,24 @@ export interface Student {
     answer: string;
     timestamp: string;
   }>;
+  showcase?: ShowcasePortfolio;
+  auxiliaryVotes?: Record<string, 'A' | 'B' | 'C'>;
+}
+
+export interface ShowcasePortfolio {
+  narrativeTitle: string;
+  professionalBio: string;
+  careerAspiration: string;
+  featuredSkills: string[];
+  projectSummaries: {
+    [key: string]: {
+      summary: string;
+      rationale: string;
+      skillsHighlighted: string[];
+      confidenceRating: number; // 1-5
+    }
+  };
+  isPublished: boolean;
 }
 
 export interface Team {

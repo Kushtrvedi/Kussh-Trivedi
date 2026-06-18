@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import { Team, Student, StudentRole } from '../types';
-import { Sliders, Save, Download, User, Users, Award, Shield, FileText, CheckCircle2, Trash2, Plus, Filter, MessageSquare, GraduationCap, ChevronRight, BarChart3, Presentation, Play, Pause, RotateCcw, BookOpen, AlertTriangle, Search, UploadCloud, Square, CheckSquare } from 'lucide-react';
+import { Sliders, Save, Download, User, Users, Award, Shield, FileText, CheckCircle2, Trash2, Plus, Minus, Filter, MessageSquare, GraduationCap, ChevronRight, BarChart3, Presentation, Play, Pause, RotateCcw, BookOpen, AlertTriangle, Search, UploadCloud, Square, CheckSquare, Trophy, Zap, HelpCircle, Clock, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { STUDENT_WORKBOOKS, FACILITATOR_SOPS, COMPANY_FRAMEWORK, COMPETITION_SYSTEM, COMPLETE_FACILITATOR_HANDBOOK, YOUNG_INVESTOR_COMPETITION_RULEBOOK, FOUNDER_OPERATOR_MANUAL } from '../data/deliveryAssets';
 import SimulationInsights from './SimulationInsights';
@@ -43,6 +43,262 @@ const CATEGORY_SUBCATEGORIES: Record<string, string[]> = {
   'Decision Quality': ['Reasoning', 'Logic', 'Risk Evaluation'],
   'Reflection': ['Self Awareness', 'Learning Agility', 'Adaptability'],
 };
+
+const TEACHER_SCRIPT_STAGES = [
+  {
+    title: "ACT 1: THE ARRIVAL",
+    timeRange: "00:00 - 05:00",
+    visualCue: "Display on projector: 'Today you will live a financial life.' Do NOT discuss financial literacy, define terms, or teach theory. Focus strictly on group assignment.",
+    talkingPoints: [
+      "Welcome, future leaders! Look at the board: 'Today you will live a financial life.' We are not learning standard definitions today.",
+      "You are immediately becoming responsible for someone else's life.",
+      "In your teams, you will be assigned a dynamic Role (like Wealth Strategist or Risk Auditor) and a very specific Life Profile. You might be a First Salary Graduate or family breadwinner.",
+      "Get together, secure your workspace, and step into their shoes!"
+    ],
+    simpleAnalogy: "Entering a simulation is like climbing into a state-of-the-art flight simulator. You don't read a 500-page textbook on aerodynamics first; you sit in the cockpit, grab the controls, and feel what it's like to fly!",
+    checklist: [
+      "Ensure all student teams have registered and assigned distinct functional Roles.",
+      "Ensure students read their assigned Life Profiles and empathize with their character's situation.",
+      "Avoid introducing any financial terms or theoretical definitions at this stage."
+    ],
+    emotion: "Curiosity",
+    goldenRules: {
+      goal: "Form a unified student team and accept your character's life profile.",
+      constraint: "No solo action; roles must be divided cleanly across team members.",
+      hiddenRisk: "Initial team mismatch or uneven distribution of workload.",
+      decision: "Assigning optimal strategic roles for the team simulation journey.",
+      consequence: "Roles dictate future communication and verification tasks.",
+      newInfo: "Character bio, starting balance, and specific family overheads.",
+      teamDebate: "Who is best suited to pilot risk audits vs lead boardroom defenses?",
+      reflection: "Why is taking responsibility for a fictional family eye-opening?"
+    }
+  },
+  {
+    title: "ACT 2: YOUR LIFE BEGINS",
+    timeRange: "05:00 - 15:00",
+    visualCue: "Project the Student Workbooks and pilot metrics. Highlight Monthly Income, Family Situation, Goals, and the 'Hidden Risk' seal.",
+    talkingPoints: [
+      "Fantastic. You now have ₹55,000 in monthly salary. Your goal seems straightforward: move into your first independent apartment.",
+      "But listen carefully: every life has constraints and hidden risks. Some are visible on your screen, others are hidden deep in your system ledger.",
+      "You must make Decision 1. Where will you live? How much will you save? Will you buy a new premium smartphone, or will you support your retired parents first?",
+      "Lock in your initial answers. No feedback will be displayed yet. Feel secure in your choice, but think ahead."
+    ],
+    simpleAnalogy: "When you pack your school bag in the morning, if you stuff it with heavy toys first, you won't have room for your actual notebooks. You must prioritize what keeps you afloat!",
+    checklist: [
+      "Check that teams are locking decisions inside their workbook panels.",
+      "Observe if teams are keeping family support at zero or contributing actively.",
+      "Help students read their distinct target goal card (e.g. rent own flat)."
+    ],
+    emotion: "Confidence",
+    goldenRules: {
+      goal: "Allocate the ₹55,000 monthly income to achieve character-specific aspirations.",
+      constraint: "Total budget allocations must equate to exactly 100%.",
+      hiddenRisk: "Unexpected financial overheads attached to parent index and premium liabilities.",
+      decision: "Determine savings rate vs discretionary spending vs parental support.",
+      consequence: "High spending leaves minimal buffers for upcoming unexpected life twists.",
+      newInfo: "Precise breakdown of rent, utility estimates, and character needs.",
+      teamDebate: "Is a premium smartphone more important than supporting retired family member budgets?",
+      reflection: "How did it feel to compromise your personal aspirations to keep your budget balanced?"
+    }
+  },
+  {
+    title: "ACT 3: LIFE HAPPENS",
+    timeRange: "15:00 - 25:00",
+    visualCue: "Trigger Simulation 2 from the central control deck. Watch students gasp as random emergency events hijack their screens.",
+    talkingPoints: [
+      "CRASH! Life just knocked on your doors. An emergency medical bill for your family, an educational loan repayment trigger, or a completely broken laptop screen demands ₹3,000 immediately.",
+      "Suddenly, those decisions you made under Act 2 are staring right back at you. If you saved zero, how will you pay for this?",
+      "Students who chose high-risk spending will now realize that actions have direct, instant consequences.",
+      "Let's see how your team adapts to this unexpected shock."
+    ],
+    simpleAnalogy: "If you walk out into a rainstorm without an umbrella, you get soaked. Savings are your financial umbrella; they keep you dry when the weather turns bad on a random Tuesday!",
+    checklist: [
+      "Walk around to spot teams that did not build a cash cushion during Act 2.",
+      "Listen to students realize that high cellular bills left them highly vulnerable.",
+      "Check if students are documenting their emergency survival strategies."
+    ],
+    emotion: "Surprise",
+    goldenRules: {
+      goal: "Survive a sudden, unpredicted ₹3,000 cash deficit emergency.",
+      constraint: "Must pay immediately or take a high-rate credit line.",
+      hiddenRisk: "Depleting entire reserves leaves future rounds highly vulnerable to compound debt.",
+      decision: "Liquidate savings, reduce discretionary allocations, or initiate high-risk borrowing.",
+      consequence: "Taking high-interest loans immediately reduces next month's disposable income.",
+      newInfo: "Emergency diagnostic notification details and actual cash deficit totals.",
+      teamDebate: "Should we borrow money from sketchy sources or compromise on our lifestyle goal?",
+      reflection: "Why do most people ignore emergencies until they are already happening?"
+    }
+  },
+  {
+    title: "ACT 4: THE PRESSURE ROUND",
+    timeRange: "25:00 - 35:00",
+    visualCue: "Start the 3-minute strict countdown timer. Trigger the high-pressure system crisis card (e.g. Identity Theft or Job Loss).",
+    talkingPoints: [
+      "ATTENTION! The countdown has started. You have exactly 3 minutes—no extensions, no second chances.",
+      "A massive risk card has entered your dashboard: bank fraud has swept your balance, or immediate job loss has cut your source of income.",
+      "You must debate intensely with your group. Work together as a unified cooperative brain. You need a resolution before the clock strikes zero or suffer system default!",
+      "Go, go, go!"
+    ],
+    simpleAnalogy: "Think of a leak on a sailboat. You can't start a 30-minute debate about who bought the boat. You grab a bucket, patch the hole, and row together status-post-haste!",
+    checklist: [
+      "Enforce the absolute 3-minute strict countdown without giving any extensions.",
+      "Check that teams are actively talking, raising voices in healthy debate.",
+      "Ensure the President is steering the group toward a consensus resolution."
+    ],
+    emotion: "Pressure",
+    goldenRules: {
+      goal: "Resolve systemic cash/asset crisis within a strict 3-minute countdown.",
+      constraint: "Time limit cannot be extended; system defaults if unresolved.",
+      hiddenRisk: "Panic-induced decision making leading to suboptimal long-term outcomes.",
+      decision: "Pool group resources, slash survival costs to absolute shelter minimums.",
+      consequence: "Deep cutbacks resolve the crisis but impact overall team comfort scores.",
+      newInfo: "Urgent crisis brief with exact liability figures and timing guidelines.",
+      teamDebate: "Which premium subscriptions or comforts can we sacrifice first to avoid total default?",
+      reflection: "How did the ticking clock change how your team negotiated with each other?"
+    }
+  },
+  {
+    title: "ACT 5: THE TRAP",
+    timeRange: "35:00 - 43:00",
+    visualCue: "Launch Simulation 3: Scam Defense Audits. Monitor student dashboard screens for unsolicited fraudulent scheme popups.",
+    talkingPoints: [
+      "A notification is buzzing on everyone's screen. An influencer account is saying: 'Join this secret wealth channel, get ₹12,000 overnight with zero risk!'",
+      "It sounds like magic, but is it a trap? The Risk Auditor is now in control.",
+      "You must choose: Accept the scheme? Spend time investigating? Or reject it instantly?",
+      "Choose wisely. A mistake here could compromise your entire team's database security."
+    ],
+    simpleAnalogy: "A delicious smelling cake is sitting right inside a cage in the forest. It look amazing, but if you look closer, there's a heavy steel door waiting to drop. We must inspect the lock!",
+    checklist: [
+      "Ensure the Risk Auditor runs diagnostic domain audits on the suspicious link.",
+      "Remind students that high-return claims are almost always accompanied by hidden traps.",
+      "Observe if students are clicking 'Accept' out of greed without verifying data."
+    ],
+    emotion: "Doubt",
+    goldenRules: {
+      goal: "Safeguard team wealth reserves against targeted fraudulent modern scams.",
+      constraint: "Limited verification data creates high informational ambiguity.",
+      hiddenRisk: "Phishing scripts may drain current savings or locked ledger balances.",
+      decision: "Accept the high-yield invite, run expensive system security audits, or reject.",
+      consequence: "Accepting traps compromises security scores; verifying builds defensive agility.",
+      newInfo: "Suspicious website domains, fake testimonials, and SEBI alert logs.",
+      teamDebate: "Is it worth risking our cooperative assets for a chance of fast financial glory?",
+      reflection: "Why are scams designed to target our feelings of being rushed or left behind?"
+    }
+  },
+  {
+    title: "ACT 6: THE OPPORTUNITY",
+    timeRange: "43:00 - 51:00",
+    visualCue: "Display the Capital Allocation board. Let students choose from Mutual Funds, Skill Courses, Side Businesses, or Gold.",
+    talkingPoints: [
+      "Now that you've survived the trap, a genuine investment window opens! This is where compounding turns into a superpower.",
+      "Do you buy stable Gold bricks, buy into Mutual Funds, invest in an advanced Skill Course, or set up a small Side Business?",
+      "Every choice has different risks and potential returns. How will you allocate your capital to thrive?",
+      "Remember, you must defend your choice in front of the classroom soon."
+    ],
+    simpleAnalogy: "An investment is like a seed. A gold coin is like a stone—it never grows. But a skill or index fund is like a seed you plant, water, and watch grow into a huge leafy tree!",
+    checklist: [
+      "Check if students calculate potential returns or choose based on intuition.",
+      "Support groups looking to diversify across gold, skill courses, and funds.",
+      "Prompt the Wealth Strategist to check the team's balance before allocating."
+    ],
+    emotion: "Ambition",
+    goldenRules: {
+      goal: "Allocate accumulated team capital to maximize long-term compound growth.",
+      constraint: "Capital reserves are limited; high-yield options carry higher volatility risks.",
+      hiddenRisk: "Choosing volatile assets without emergency backing can wipe you out in down cycles.",
+      decision: "Determine ratio of low-risk fixed bonds vs high-growth skill development investments.",
+      consequence: "Builds a long-term yield curve that reflects directly on the final legacy portfolio.",
+      newInfo: "Past performance indicators, interest rates, and skill multipliers.",
+      teamDebate: "Should we play it safe with bonds or take a calculated risk on our own business?",
+      reflection: "What is the difference between blindly gambling and taking a carefully calculated risk?"
+    }
+  },
+  {
+    title: "ACT 7: THE BOARDROOM",
+    timeRange: "51:00 - 61:00",
+    visualCue: "Display the Classroom Competitions Leaderboard. Invite each team's Communication Lead to step forward.",
+    talkingPoints: [
+      "Welcome to the Boardroom. It is time for accountability.",
+      "Every team will send their Communication Lead to the center stage. Other teams will challenge your decisions.",
+      "Why did you spend so much on a smartphone? Why did you keep parent support high at the expense of savings? Why did you trust that influencer investment scheme?",
+      "Defend your decisions with facts, logic, and confidence! There is no teacher judgment—only student peer defense."
+    ],
+    simpleAnalogy: "Being in the Boardroom is like defending your team's game strategy in front of the sports analysts. You must explain why you passed, ran, or kicked the ball!",
+    checklist: [
+      "Encourage respectful but tough questions from peer teams.",
+      "Ensure the Communication Lead uses logic and data to justify choices.",
+      "Observe student body language, verbal confidence, and presentation skills."
+    ],
+    emotion: "Accountability",
+    goldenRules: {
+      goal: "Defend team strategic choices and secure a high consensus ratio ranking.",
+      constraint: "Must answer objective critical questions with zero facilitator intervention.",
+      hiddenRisk: "Inability to justify choices leads to a drop in peer confidence scores.",
+      decision: "Present structured arguments, acknowledge missteps, and outline lessons learned.",
+      consequence: "Successful defense boosts the team's verified leadership and communication index.",
+      newInfo: "Peer ratings, critique points, and comparative performance indicators.",
+      teamDebate: "How can we structure our response to show our recovery plan was calculated?",
+      reflection: "How does having to explain your choices in public change how you make them in private?"
+    }
+  },
+  {
+    title: "ACT 8: THE REVEAL",
+    timeRange: "61:05 - 66:00",
+    visualCue: "Reveal the final Decision Quality, Risk Mitigation, Scam Awareness, and Leadership competency scores.",
+    talkingPoints: [
+      "The results are in! The system has processed all your choices, defense ratios, and response protocols.",
+      "Look at where your character started and look at where you stand now.",
+      "You will see exactly how your decision-making, scam resilience, and team collaboration fared under pressure.",
+      "Let's celebrate the growth occurred in just 60 minutes!"
+    ],
+    simpleAnalogy: "Looking at your final stats is like checking a health report after a long physical race. It highlights exactly which muscles are strong and which ones need more training!",
+    checklist: [
+      "Guide students to view the comparative score progress chart.",
+      "Highlight groups that improved significantly from Act 3 to Act 6.",
+      "Celebrate all students as active practitioners of financial stewardship."
+    ],
+    emotion: "Reflection",
+    goldenRules: {
+      goal: "Evaluate overall growth, diagnostic metrics, and teamwork performance.",
+      constraint: "Scores are objective and unalterable, generated directly from session actions.",
+      hiddenRisk: "Misinterpreting a lower score as failure rather than a rich feedback roadmap.",
+      decision: "Acknowledge behavioral blind spots (e.g. being too passive or overly greedy).",
+      consequence: "Establishes a solid baseline for future real-world personal assets.",
+      newInfo: "Comprehensive mathematical breakdown of decision quality and resilience vector metrics.",
+      teamDebate: "What was our single biggest breakthrough decision vs our costliest blind spot?",
+      reflection: "Where in your real life are you making decisions based on short-term comfort?"
+    }
+  },
+  {
+    title: "ACT 9: THE LEGACY",
+    timeRange: "66:00 - 70:00",
+    visualCue: "Display the active Report subtab. Show printable student, parent, and principal portfolio copies.",
+    talkingPoints: [
+      "You have built a real, verifiable legacy today.",
+      "The system has generated your comprehensive Capability Portfolio. This isn't a typical exam grade.",
+      "It is a credential detailing your real-world team contribution, financial risk awareness, and leadership skills aligned to global OECD guidelines.",
+      "Keep this safely! Your parents will receive a detailed summary, and the school principal will see your collective strategic achievements.",
+      "Congratulations, certified REYOU financial stewards!"
+    ],
+    simpleAnalogy: "A typical test shows what you can repeat from memory; a Capability Portfolio shows what you can actually DO in a storm. It is your passport to real-life captaincy!",
+    checklist: [
+      "Activate the Report engine and display sample Student and Parent documents.",
+      "Explain the significance of the digital verification hash to the students.",
+      "Advise students to discuss their portfolio reports with their families tonight."
+    ],
+    emotion: "Pride",
+    goldenRules: {
+      goal: "Secure the official REYOU Certificate of Financial Stewardship and multi-user report assets.",
+      constraint: "Portfolios require verified simulation code logs to maintain absolute authenticity.",
+      hiddenRisk: "Leaking personal ledger keys or forgetting to share reflection outcomes with guardians.",
+      decision: "Commit portfolio logs to the digital directory index for long-term secure reference.",
+      consequence: "Generates high credibility with educators, parents, and administrative boards.",
+      newInfo: "Exportable Microsoft Excel databases, PDF certificate layout views, and OECD microcredentials.",
+      teamDebate: "How can we apply our new risk audit and savings habits to our physical school lives?",
+      reflection: "What is the ultimate legacy of taking control of your financial destiny today?"
+    }
+  }
+];
 
 const DEFAULT_OBSERVATIONS: Observation[] = [
   {
@@ -354,11 +610,22 @@ export default function FacilitatorDashboard({
   // Iframe printing notice state
   const [printIframeMessage, setPrintIframeMessage] = useState<string | null>(null);
 
+  // Gamified Leaderboard State
+  const [showLeaderboard, setShowLeaderboard] = useState<boolean>(false);
+  const [showAllLeaderboard, setShowAllLeaderboard] = useState<boolean>(false);
+  const [leaderboardSearch, setLeaderboardSearch] = useState<string>('');
+  const [leaderboardRoleFilter, setLeaderboardRoleFilter] = useState<string>('all');
+  const [leaderboardSortKey, setLeaderboardSortKey] = useState<'overall' | 'participation' | 'confidence' | 'engagement'>('overall');
+
   // Principal Theatre Mode State
   const [theatreModeStep, setTheatreModeStep] = useState<number | null>(null);
   const [countProgress, setCountProgress] = useState<number>(0);
   const [theatreActiveStudentId, setTheatreActiveStudentId] = useState<string>('');
   const [activeTimelineStep, setActiveTimelineStep] = useState<number>(1);
+
+  // 'Teacher Mode' Step-by-Step Delivery Script Overlay States
+  const [showTeacherScript, setShowTeacherScript] = useState<boolean>(false);
+  const [scriptCurrentStage, setScriptCurrentStage] = useState<number>(0);
 
   // Animated numbers effect for snapshot screen in Principal Theatre Mode
   useEffect(() => {
@@ -1290,6 +1557,33 @@ export default function FacilitatorDashboard({
     }
   };
 
+  const handleAwardBonusPoints = (studentId: string, category: 'participation' | 'confidence' | 'engagement', amount: number) => {
+    const targetTeam = teams.find(t => t.students.some(s => s.id === studentId));
+    if (!targetTeam) return;
+
+    const updatedStudents = targetTeam.students.map(s => {
+      if (s.id === studentId) {
+        if (category === 'participation') {
+          return { ...s, participationScore: Math.max(1, Math.min(100, (s.participationScore || 0) + amount)) };
+        } else if (category === 'confidence') {
+          return { ...s, confidenceScore: Math.max(1, Math.min(100, (s.confidenceScore || 0) + amount)) };
+        } else if (category === 'engagement') {
+          return { ...s, engagementScore: Math.max(1, Math.min(100, (s.engagementScore || 0) + amount)) };
+        }
+      }
+      return s;
+    });
+
+    onUpdateTeam({
+      ...targetTeam,
+      students: updatedStudents
+    });
+
+    const studentName = targetTeam.students.find(s => s.id === studentId)?.name || 'Student';
+    setSuccessMsg(`🏆 Live Gamification: Adjusted ${studentName}'s ${category} score by ${amount > 0 ? `+${amount}` : amount} points!`);
+    setTimeout(() => setSuccessMsg(null), 4000);
+  };
+
   // Form State for capturing fresh observations
   const [selectedStudentId, setSelectedStudentId] = useState<string>(activeTeam.students[0]?.id || '');
   const [selectedActivity, setSelectedActivity] = useState<string>('First Salary Challenge');
@@ -1304,7 +1598,7 @@ export default function FacilitatorDashboard({
   const [filterCategory, setFilterCategory] = useState<string>('all');
 
   // Report Generator Selection
-  const [reportType, setReportType] = useState<'student' | 'parent' | 'principal'>('student');
+  const [reportType, setReportType] = useState<'student' | 'parent' | 'principal' | 'portfolio'>('student');
   const [selectedReportStudentId, setSelectedReportStudentId] = useState<string>(activeTeam.students[0]?.id || '');
   const [selectedReportTeamId, setSelectedReportTeamId] = useState<string>(activeTeamId);
 
@@ -1544,6 +1838,50 @@ export default function FacilitatorDashboard({
   const reportTeam = teams.find(t => t.students.some(s => s.id === reportStudent?.id)) || activeTeam;
   const studentObservations = observations.filter(o => o.studentId === reportStudent?.id);
   const teamObservations = observations.filter(o => o.teamId === reportTeam.id);
+
+  // Dynamic Gamified Leaderboard sorted list calculation
+  const leaderboardEntries = React.useMemo(() => {
+    const list: Array<{
+      student: Student;
+      team: Team;
+      overallScore: number;
+    }> = [];
+    
+    teams.forEach(t => {
+      (t.students || []).forEach(s => {
+        const overall = Math.round(((s.confidenceScore || 0) + (s.participationScore || 0) + (s.engagementScore || 0)) / 3);
+        list.push({
+          student: s,
+          team: t,
+          overallScore: overall
+        });
+      });
+    });
+
+    // Handle filtering
+    return list.filter(entry => {
+      const matchSearch = entry.student.name.toLowerCase().includes(leaderboardSearch.toLowerCase()) ||
+                          entry.team.name.toLowerCase().includes(leaderboardSearch.toLowerCase()) ||
+                          (entry.student.rollNumber || '').toLowerCase().includes(leaderboardSearch.toLowerCase());
+      const matchRole = leaderboardRoleFilter === 'all' || entry.student.role === leaderboardRoleFilter;
+      return matchSearch && matchRole;
+    }).sort((a, b) => {
+      if (leaderboardSortKey === 'overall') {
+        const diff = b.overallScore - a.overallScore;
+        return diff === 0 ? a.student.name.localeCompare(b.student.name) : diff;
+      } else if (leaderboardSortKey === 'participation') {
+        const diff = (b.student.participationScore || 0) - (a.student.participationScore || 0);
+        return diff === 0 ? a.student.name.localeCompare(b.student.name) : diff;
+      } else if (leaderboardSortKey === 'confidence') {
+        const diff = (b.student.confidenceScore || 0) - (a.student.confidenceScore || 0);
+        return diff === 0 ? a.student.name.localeCompare(b.student.name) : diff;
+      } else if (leaderboardSortKey === 'engagement') {
+        const diff = (b.student.engagementScore || 0) - (a.student.engagementScore || 0);
+        return diff === 0 ? a.student.name.localeCompare(b.student.name) : diff;
+      }
+      return 0;
+    });
+  }, [teams, leaderboardSearch, leaderboardRoleFilter, leaderboardSortKey]);
 
   // PRINICIPAL THEATRE MODE OVERLAY INTERCEPT
   if (theatreModeStep !== null) {
@@ -2390,12 +2728,19 @@ export default function FacilitatorDashboard({
           <h1 className="font-serif text-3xl font-bold tracking-tight text-[#1A1A1A] mt-1">Facilitator Intelligence Suite</h1>
           <p className="text-xs text-gray-500 mt-1">Record real-time behavioral insights, overwrite session variables, and auto-compile OECD growth documents.</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap items-center">
+          <button
+            onClick={() => setShowTeacherScript(true)}
+            className="px-3 py-1.5 md:px-4 md:py-2 text-[10px] md:text-xs uppercase font-extrabold tracking-widest bg-[#C5A059] text-[#1A1A1A] hover:bg-[#A58039] border border-[#A58039] cursor-pointer transition-all rounded-none flex items-center gap-1.5 shadow-sm"
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>🎓 60-Min Teacher Companion Script</span>
+          </button>
           {['console', 'roster', 'observations', 'reports', 'assets', 'insights'].map((tab) => (
             <button
-              key={tab}
-              onClick={() => setActiveSubTab(tab as any)}
-              className={`px-3 py-1.5 md:px-4 md:py-2 text-[10px] md:text-xs uppercase font-bold tracking-widest border border-[#E5E5E0] cursor-pointer transition-all rounded-none
+               key={tab}
+               onClick={() => setActiveSubTab(tab as any)}
+               className={`px-3 py-1.5 md:px-4 md:py-2 text-[10px] md:text-xs uppercase font-bold tracking-widest border border-[#E5E5E0] cursor-pointer transition-all rounded-none
                 ${activeSubTab === tab 
                   ? 'bg-[#1A1A1A] text-white border-[#1A1A1A] shadow-xs' 
                   : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -2508,8 +2853,369 @@ export default function FacilitatorDashboard({
               </span>
             </div>
           </div>
+
+          {/* Gamified Leaderboard Toggle Card */}
+          <button
+            type="button"
+            id="btn-leaderboard-toggle"
+            onClick={() => setShowLeaderboard(!showLeaderboard)}
+            className={`flex items-center gap-2.5 px-3.5 py-2 grow sm:grow-0 sm:min-w-[170px] border transition-all cursor-pointer rounded-none text-left focus:outline-none select-none
+              ${showLeaderboard 
+                ? 'bg-[#1A1A1A] border-[#1A1A1A] text-white shadow-md' 
+                : 'bg-white border-[#E5E5E0] text-[#1D1D1B] hover:bg-gray-50'
+              }
+            `}
+          >
+            <div className={`p-1.5 rounded-none border ${showLeaderboard ? 'bg-[#C5A059] border-[#C5A059] text-gray-950 font-black' : 'bg-[#FAF6EC] text-[#C5A059] border-[#F2E5C9]'}`}>
+              <Trophy className="w-3.5 h-3.5" />
+            </div>
+            <div>
+              <span className={`text-[8px] uppercase font-bold tracking-wider block font-mono ${showLeaderboard ? 'text-[#C5A059]' : 'text-gray-400'}`}>
+                Simulation Gamification
+              </span>
+              <span className="text-xs font-bold font-serif block">
+                {showLeaderboard ? 'Leaderboard: ON' : 'Toggle Leaderboard'}
+              </span>
+            </div>
+          </button>
         </div>
       </div>
+
+      {/* GAMIFIED LEADERBOARD CONTAINER */}
+      <AnimatePresence>
+        {showLeaderboard && (
+          <motion.div
+            id="gamified-leaderboard-panel"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.3, ease: 'easeInOut' }}
+            className="overflow-hidden mb-8 border border-[#EBEAE4] bg-white relative"
+          >
+            <div className="absolute top-0 left-0 w-1.5 h-full bg-[#C5A059]" />
+            <div className="p-6 space-y-6">
+              
+              {/* Leaderboard Header Row */}
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-[#E5E5E0]">
+                <div>
+                  <div className="flex items-center space-x-2">
+                    <Trophy className="w-5 h-5 text-[#C5A059]" />
+                    <h3 className="font-serif text-lg font-bold text-[#1A1A1A]">
+                      Top Performers Leaderboard
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-gray-500 font-light mt-0.5">
+                    Live classroom gamification console. Adjust individual XP/Metrics to reward outstanding arguments, high audit precision, and teamwork.
+                  </p>
+                </div>
+
+                {/* Legend & Summary Info */}
+                <div className="flex gap-2 flex-wrap text-[9px] font-mono text-gray-400">
+                  <span className="bg-[#FAF7EC] text-[#A58039] border border-[#F0E6D2] px-2 py-1 uppercase font-bold">
+                    🥇 Top 3 = Medaled
+                  </span>
+                  <span className="bg-slate-50 text-slate-800 border border-slate-200 px-2 py-1 uppercase font-bold">
+                    ⚡ Live Scoring Enabled
+                  </span>
+                </div>
+              </div>
+
+              {/* Leaderboard Filters Bar */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                
+                {/* Search query box */}
+                <div className="md:col-span-4 relative">
+                  <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search candidate or team..."
+                    value={leaderboardSearch}
+                    onChange={(e) => setLeaderboardSearch(e.target.value)}
+                    className="w-full pl-9 pr-4 py-1.5 text-xs border border-[#E5E5E0] bg-[#FAFAF9] focus:bg-white text-gray-900 rounded-none focus:outline-none placeholder-gray-400 font-sans"
+                  />
+                  {leaderboardSearch && (
+                    <button
+                      onClick={() => setLeaderboardSearch('')}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-900 text-xs font-bold"
+                    >
+                      &times;
+                    </button>
+                  )}
+                </div>
+
+                {/* Role filter buttons or select */}
+                <div className="md:col-span-5 flex flex-wrap gap-1.5">
+                  <span className="text-[9px] font-mono uppercase tracking-wider font-extrabold text-gray-400 mr-1.5 self-center">
+                    Filter Role:
+                  </span>
+                  {['all', 'Team Lead', 'Strategy Lead', 'Risk Lead', 'Communication Lead', 'Reflection Lead'].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setLeaderboardRoleFilter(r)}
+                      className={`text-[9px] font-mono px-2 py-1.5 border uppercase transition-all rounded-none cursor-pointer
+                        ${leaderboardRoleFilter === r
+                          ? 'bg-[#1A1A1A] border-[#1A1A1A] text-white font-bold'
+                          : 'bg-white border-[#E5E5E0] text-gray-500 hover:text-gray-900'
+                        }
+                      `}
+                    >
+                      {r === 'all' ? 'All Roles' : r}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Sort key selector */}
+                <div className="md:col-span-3 flex justify-end space-x-1 w-full">
+                  <span className="text-[9px] font-mono uppercase tracking-wider font-extrabold text-gray-400 mr-2 self-center">
+                    Sort Index:
+                  </span>
+                  <select
+                    value={leaderboardSortKey}
+                    onChange={(e) => setLeaderboardSortKey(e.target.value as any)}
+                    className="text-[10px] uppercase font-mono tracking-wider font-bold py-1.5 px-2 bg-white border border-[#E5E5E0] outline-none text-gray-700 cursor-pointer rounded-none"
+                  >
+                    <option value="overall">🏆 Overall Score</option>
+                    <option value="participation">🤝 Participation</option>
+                    <option value="confidence">🧠 Confidence</option>
+                    <option value="engagement">🔥 Engagement</option>
+                  </select>
+                </div>
+
+              </div>
+
+              {/* Leaderboard Cards Grid */}
+              <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+                {leaderboardEntries.length === 0 ? (
+                  <div className="py-12 border border-dashed border-[#E5E5E0] bg-[#FAFAF9] text-center text-gray-400 font-light text-xs rounded-none">
+                    <Trophy className="w-8 h-8 text-gray-300 mx-auto mb-2.5" />
+                    No students found matching your criteria. Try adjusting the search filters or class rosters.
+                  </div>
+                ) : (
+                  (showAllLeaderboard ? leaderboardEntries : leaderboardEntries.slice(0, 8)).map((entry, idx) => {
+                    const place = idx + 1;
+                    const overallPercent = entry.overallScore;
+                    
+                    // Specific class background tags for visual richness
+                    let medaledBg = "bg-white border-[#E5E5E0]";
+                    let placeBadge = (
+                      <span className="w-6 h-6 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 text-xs font-bold font-mono">
+                        {place}
+                      </span>
+                    );
+
+                    if (place === 1) {
+                      medaledBg = "bg-gradient-to-r from-[#FFFDF5] to-[#FAF8F0] border-[#EAD093]";
+                      placeBadge = (
+                        <span className="w-7 h-7 flex items-center justify-center rounded-full bg-[#C5A059] text-gray-950 text-xs font-bold shadow-md shadow-[#C5A059]/20" title="1st Place (Gold)">
+                          🥇
+                        </span>
+                      );
+                    } else if (place === 2) {
+                      medaledBg = "bg-gradient-to-r from-slate-50 to-slate-100 border-[#C5CACF]";
+                      placeBadge = (
+                        <span className="w-7 h-7 flex items-center justify-center rounded-full bg-slate-400 text-white text-xs font-bold shadow-md shadow-slate-400/25" title="2nd Place (Silver)">
+                          🥈
+                        </span>
+                      );
+                    } else if (place === 3) {
+                      medaledBg = "bg-gradient-to-r from-[#FCFBF8] to-[#FAF6F2] border-[#D1B190]";
+                      placeBadge = (
+                        <span className="w-7 h-7 flex items-center justify-center rounded-full bg-[#B47E53] text-white text-xs font-bold shadow-md shadow-[#B47E53]/25" title="3rd Place (Bronze)">
+                          🥉
+                        </span>
+                      );
+                    }
+
+                    // Role labels color keys
+                    let roleTagClasses = "bg-slate-100 text-slate-800 border-slate-200";
+                    if (entry.student.role === 'Team Lead') roleTagClasses = "bg-gray-950 text-white border-gray-900";
+                    else if (entry.student.role === 'Strategy Lead') roleTagClasses = "bg-emerald-50 text-emerald-800 border-emerald-200";
+                    else if (entry.student.role === 'Risk Lead') roleTagClasses = "bg-rose-50 text-rose-800 border-rose-200";
+                    else if (entry.student.role === 'Communication Lead') roleTagClasses = "bg-blue-50 text-blue-800 border-blue-200";
+                    else if (entry.student.role === 'Reflection Lead') roleTagClasses = "bg-amber-50 text-amber-800 border-amber-200";
+
+                    return (
+                      <div
+                        key={entry.student.id}
+                        className={`p-4 border transition-all flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 rounded-none ${medaledBg}`}
+                      >
+                        {/* LEFT: rank and student details */}
+                        <div className="flex items-center space-x-3.5">
+                          <div className="shrink-0 flex items-center justify-center w-8">
+                            {placeBadge}
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <div className="flex items-center space-x-2 flex-wrap">
+                              <span className="font-serif text-sm font-bold text-gray-950">
+                                {entry.student.name}
+                              </span>
+                              <span className="text-[10px] text-gray-400 font-mono">
+                                ({entry.student.rollNumber || 'APSCOH'})
+                              </span>
+                              <span className={`text-[8px] font-mono px-1.5 py-0.5 uppercase border rounded-none font-bold ${roleTagClasses}`}>
+                                {entry.student.role}
+                              </span>
+                            </div>
+                            
+                            <div className="text-[10px] text-gray-500 font-light flex items-center space-x-2">
+                              <span>Cooperative:</span> 
+                              <span className="font-bold text-gray-700 underline decoration-gray-300">
+                                {entry.team.name}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* CENTER: actual live scores readouts with nice indicators */}
+                        <div className="grid grid-cols-3 gap-6 shrink-0 lg:max-w-xs w-full lg:w-auto">
+                          
+                          {/* Participation score */}
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[8px] font-mono text-gray-400 uppercase">
+                              <span>Participation</span>
+                              <span className="font-bold text-gray-700">{entry.student.participationScore}%</span>
+                            </div>
+                            <div className="h-1 bg-gray-100 rounded-none overflow-hidden relative border border-gray-100">
+                              <div className="h-full bg-emerald-600" style={{ width: `${entry.student.participationScore}%` }} />
+                            </div>
+                            {/* Live quick adjustments */}
+                            <div className="flex justify-between items-center bg-gray-50/50 hover:bg-gray-50 p-0.5 border border-gray-100">
+                              <button
+                                type="button"
+                                title="Subtract Point"
+                                onClick={() => handleAwardBonusPoints(entry.student.id, 'participation', -5)}
+                                className="w-4 h-4 flex items-center justify-center bg-white hover:bg-[#FFEBEB] text-gray-500 hover:text-[#9B1C1C] border border-[#E5E5E0] text-[8px] font-black rounded-none transition-all cursor-pointer"
+                              >
+                                -
+                              </button>
+                              <span className="text-[7.5px] font-mono font-bold text-gray-400">Live P.</span>
+                              <button
+                                type="button"
+                                title="Award Bonus Points"
+                                onClick={() => handleAwardBonusPoints(entry.student.id, 'participation', 5)}
+                                className="w-4 h-4 flex items-center justify-center bg-white hover:bg-emerald-50 text-gray-500 hover:text-emerald-700 border border-[#E5E5E0] text-[8px] font-black rounded-none transition-all cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Confidence score */}
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[8px] font-mono text-gray-400 uppercase">
+                              <span>Confidence</span>
+                              <span className="font-bold text-gray-700">{entry.student.confidenceScore}%</span>
+                            </div>
+                            <div className="h-1 bg-gray-100 rounded-none overflow-hidden relative border border-gray-100">
+                              <div className="h-full bg-indigo-600" style={{ width: `${entry.student.confidenceScore}%` }} />
+                            </div>
+                            {/* Live quick adjustments */}
+                            <div className="flex justify-between items-center bg-gray-50/50 hover:bg-gray-50 p-0.5 border border-gray-100">
+                              <button
+                                type="button"
+                                title="Subtract Point"
+                                onClick={() => handleAwardBonusPoints(entry.student.id, 'confidence', -5)}
+                                className="w-4 h-4 flex items-center justify-center bg-white hover:bg-[#FFEBEB] text-gray-500 hover:text-[#9B1C1C] border border-[#E5E5E0] text-[8px] font-black rounded-none transition-all cursor-pointer"
+                              >
+                                -
+                              </button>
+                              <span className="text-[7.5px] font-mono font-bold text-gray-400">Live C.</span>
+                              <button
+                                type="button"
+                                title="Award Bonus Points"
+                                onClick={() => handleAwardBonusPoints(entry.student.id, 'confidence', 5)}
+                                className="w-4 h-4 flex items-center justify-center bg-white hover:bg-emerald-50 text-gray-500 hover:text-emerald-700 border border-[#E5E5E0] text-[8px] font-black rounded-none transition-all cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Engagement score */}
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[8px] font-mono text-gray-400 uppercase">
+                              <span>Engagement</span>
+                              <span className="font-bold text-gray-700">{entry.student.engagementScore}%</span>
+                            </div>
+                            <div className="h-1 bg-gray-100 rounded-none overflow-hidden relative border border-gray-100">
+                              <div className="h-full bg-amber-600" style={{ width: `${entry.student.engagementScore}%` }} />
+                            </div>
+                            {/* Live quick adjustments */}
+                            <div className="flex justify-between items-center bg-gray-50/50 hover:bg-gray-50 p-0.5 border border-gray-100">
+                              <button
+                                type="button"
+                                title="Subtract Point"
+                                onClick={() => handleAwardBonusPoints(entry.student.id, 'engagement', -5)}
+                                className="w-4 h-4 flex items-center justify-center bg-white hover:bg-[#FFEBEB] text-gray-500 hover:text-[#9B1C1C] border border-[#E5E5E0] text-[8px] font-black rounded-none transition-all cursor-pointer"
+                              >
+                                -
+                              </button>
+                              <span className="text-[7.5px] font-mono font-bold text-gray-400">Live E.</span>
+                              <button
+                                type="button"
+                                title="Award Bonus Points"
+                                onClick={() => handleAwardBonusPoints(entry.student.id, 'engagement', 5)}
+                                className="w-4 h-4 flex items-center justify-center bg-white hover:bg-emerald-50 text-gray-500 hover:text-emerald-700 border border-[#E5E5E0] text-[8px] font-black rounded-none transition-all cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+
+                        </div>
+
+                        {/* RIGHT: Big Overall score readout & live visual points reward feedback */}
+                        <div className="flex items-center space-x-4 lg:w-40 justify-start lg:justify-end shrink-0 border-t lg:border-t-0 border-gray-150 pt-2 lg:pt-0">
+                          
+                          <div className="text-left lg:text-right">
+                            <span className="text-[7.5px] font-mono uppercase tracking-widest text-[#A58039] font-bold block">Overall XP</span>
+                            <span className="font-serif text-lg font-black text-gray-950 font-mono tracking-tighter">
+                              {overallPercent}%
+                            </span>
+                          </div>
+
+                          <div className="flex space-x-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleAwardBonusPoints(entry.student.id, 'participation', 5);
+                                handleAwardBonusPoints(entry.student.id, 'engagement', 5);
+                              }}
+                              className="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-[#A58039] border border-[#F2E5C9] font-mono text-[8px] font-extrabold uppercase shrink-0 rounded-none cursor-pointer transition-all flex items-center space-x-1"
+                              title="Award +5 to all metrics (Team Bonus)"
+                            >
+                              <Zap className="w-3 h-3" />
+                              <span>BOOST ALL (+5)</span>
+                            </button>
+                          </div>
+
+                        </div>
+
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Show All / Show Less Leaderboard Pagination toggler */}
+              {leaderboardEntries.length > 8 && (
+                <div className="flex justify-center pt-3 border-t border-[#E5E5E0]">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllLeaderboard(!showAllLeaderboard)}
+                    className="px-4 py-2 bg-transparent hover:bg-[#FAF9F5] border border-[#1A1A1A] font-mono text-[9px] uppercase tracking-wider font-extrabold rounded-none cursor-pointer transition-all"
+                  >
+                    {showAllLeaderboard ? '▲ Show Top 8 Only' : `▼ Show All ${leaderboardEntries.length} Cohort Candidates`}
+                  </button>
+                </div>
+              )}
+
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ================= TAB 1: PILOT COMMAND CENTER ================= */}
       {activeSubTab === 'console' && (
@@ -4239,7 +4945,8 @@ export default function FacilitatorDashboard({
                 {[
                   { key: 'student', label: '1. Student Growth' },
                   { key: 'parent', label: '2. Parent Summary' },
-                  { key: 'principal', label: '3. Principal Overview' }
+                  { key: 'principal', label: '3. Principal Overview' },
+                  { key: 'portfolio', label: '💼 4. Capability Portfolio' }
                 ].map((item) => (
                   <button
                     key={item.key}
@@ -4471,6 +5178,139 @@ export default function FacilitatorDashboard({
                         "{obs.text}" — <strong className="text-gray-700 font-semibold">{obs.studentName}</strong>, {obs.teamName}
                       </div>
                     ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {reportType === 'portfolio' && (
+              <div className="space-y-6 animate-fade-in text-[#1A1A1A] font-serif border-t border-gray-200 pt-6">
+                <div className="border-b-2 border-stone-850 pb-4">
+                  <span className="text-[10px] font-mono uppercase bg-[#1A1A1A] text-white px-2 py-0.5 font-bold tracking-wider rounded-none">
+                    Verified Candidate Portfolio Case
+                  </span>
+                  <h5 className="text-2xl font-black uppercase text-brand-navy mt-2">
+                    {reportStudent?.showcase?.narrativeTitle || `${reportStudent?.name || 'Candidate'}'s Strategic Capability Showcase`}
+                  </h5>
+                  <p className="text-[10px] font-mono text-[#C5A059] uppercase tracking-wider italic">
+                    STUDENT DECLARED ID: {reportStudent?.rollNumber || 'APS-REG-CANDIDATE'} | ROLE: {reportStudent?.role || 'Lead Analyst'}
+                  </p>
+                </div>
+
+                {/* Main Bio/Headline section */}
+                <div className="grid md:grid-cols-4 gap-6 py-4 border-b border-gray-150">
+                  <div className="md:col-span-3 space-y-3 font-sans">
+                    <span className="text-[9px] font-mono uppercase text-[#A58039] font-black tracking-widest block">
+                      Professional Statement
+                    </span>
+                    <p className="text-xs text-gray-700 leading-relaxed font-serif italic">
+                      "{reportStudent?.showcase?.professionalBio || 'Analyzing systemic allocations and risk profiles using objective empirical models to protect cooperative wealth reserves with precision.'}"
+                    </p>
+                    <div className="text-[10.5px]">
+                      <span className="font-bold text-gray-400 text-[8.5px] uppercase font-mono block">Career Aspirations:</span>
+                      <p className="font-bold text-gray-800 border-l-2 border-[#C5A059] pl-2 mt-0.5">
+                        {reportStudent?.showcase?.careerAspiration || 'Financial due diligence controller, strategic risk advisory, or asset valuation'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-1 bg-[#F9FAF8] border border-gray-200 p-4 font-mono text-[10px] space-y-2 text-center rounded-none flex flex-col justify-center">
+                    <span className="text-[8.5px] text-gray-400 block font-bold uppercase">CAPABILITY INDEX</span>
+                    <div className="text-lg font-black text-brand-navy">
+                      {reportStudent ? (reportStudent.engagementScore + reportStudent.participationScore) : 160} XP
+                    </div>
+                    <div className="text-gray-500 text-[9px] font-medium leading-none">
+                      CONFIDENCE: <strong className="text-gray-700">{reportStudent?.confidenceScore || 80}%</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Skills indicators */}
+                <div className="py-2.5">
+                  <span className="text-[9px] font-mono uppercase text-[#A58039] font-black tracking-widest block mb-2.5">
+                    Affiliated Capability Credentials
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {!(reportStudent?.showcase?.featuredSkills) || reportStudent.showcase.featuredSkills.length === 0 ? (
+                      <span className="text-[10px] font-sans font-light italic text-gray-400">No custom competency seals selected yet. Defaulting to general core.</span>
+                    ) : (
+                      reportStudent.showcase.featuredSkills.map((sk: string) => (
+                        <span key={sk} className="bg-stone-50 border border-stone-300 px-2 py-0.5 font-mono text-[8.5px] text-stone-800 font-bold uppercase rounded-none">
+                          🛡️ {sk}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Detailed project reflections logs inside reports */}
+                <div className="pt-4 space-y-4 font-sans text-xs">
+                  <span className="text-[9px] font-mono uppercase text-[#A58039] font-black tracking-widest block font-bold">
+                    Portfolio Experience Logs
+                  </span>
+
+                  <div className="space-y-4">
+                    {[
+                      { key: 'sim1', title: 'Simulation 1: First Salary Budget Allocation' },
+                      { key: 'sim2', title: 'Simulation 2: Emergency Response Tactics' },
+                      { key: 'sim3', title: 'Simulation 3: Scam Defense Audits' },
+                      { key: 'sim4', title: 'Simulation 4: Strategic Capital Portfolio Growth' },
+                      { key: 'sim5', title: 'Simulation 5: Young Investor pitch Boardroom' }
+                    ].map(proj => {
+                      const summary = (reportStudent?.showcase?.projectSummaries as any)?.[proj.key] || {
+                        summary: 'Developed cost budget allocations balancing yield profiles against liability reserves.',
+                        rationale: 'Created active emergency preservation channels to secure risk benchmarks.',
+                        skillsHighlighted: ['Systemic Budgeting'],
+                        confidenceRating: 5
+                      };
+
+                      return (
+                        <div key={proj.key} className="border-l-2 border-stone-250 pl-4 py-1 space-y-1 bg-white">
+                          <div className="flex justify-between items-center border-b border-stone-100 pb-1">
+                            <span className="font-serif font-bold text-brand-navy block text-[11px] uppercase">{proj.title}</span>
+                            <span className="text-yellow-600 font-mono text-[9px] block">
+                              {'★'.repeat(summary.confidenceRating || 4)}{'☆'.repeat(5 - (summary.confidenceRating || 4))}
+                            </span>
+                          </div>
+                          <div className="grid md:grid-cols-2 gap-4 text-[10.5px]">
+                            <div>
+                              <strong className="text-gray-400 uppercase text-[8px] font-mono block">Action Settle Summary</strong>
+                              <p className="text-gray-650 font-light mt-0.5">{summary.summary}</p>
+                            </div>
+                            <div>
+                              <strong className="text-gray-400 uppercase text-[8px] font-mono block">Decision Rationale</strong>
+                              <p className="text-gray-650 font-medium italic mt-0.5 font-serif">"{summary.rationale}"</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Render any completed specialism aux summaries */}
+                    {reportStudent?.showcase?.projectSummaries && Object.entries(reportStudent.showcase.projectSummaries)
+                      .filter(([k]) => k.startsWith('aux-'))
+                      .map(([key, val]) => {
+                        const summaryVal = val as any;
+                        let label = key === 'aux-crisis' ? 'Honors advanced Speciality: Crisis Leadership' : key === 'aux-ethics' ? 'Honors advanced Speciality: Ethical Study' : 'Honors advanced Speciality: Collaborative Arbitration';
+                        return (
+                          <div key={key} className="border-l-2 border-[#C5A059] pl-4 py-1.5 bg-[#FAF9F5] border-dashed">
+                            <div className="flex justify-between items-center border-b border-amber-250 pb-1 bg-amber-50/15 px-2">
+                              <span className="font-serif font-extrabold text-[#A58039] block text-[10.5px] uppercase font-black">👑 {label}</span>
+                              <span className="bg-[#A58039] text-[#FFF] text-[7.5px] font-mono px-1 rounded-none uppercase font-bold leading-none">SEALED TRANSCRIPTION</span>
+                            </div>
+                            <div className="grid md:grid-cols-2 gap-3 text-[10.5px] mt-1.5">
+                              <div>
+                                <strong className="text-gray-400 uppercase text-[8px] font-mono block">Action Settle Summary</strong>
+                                <p className="text-gray-650 font-light mt-0.5">{summaryVal.summary}</p>
+                              </div>
+                              <div>
+                                <strong className="text-gray-400 uppercase text-[8px] font-mono block">Decision Rationale</strong>
+                                <p className="text-gray-650 font-medium italic mt-0.5 font-serif">"{summaryVal.rationale}"</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                   </div>
                 </div>
               </div>
@@ -5101,6 +5941,274 @@ export default function FacilitatorDashboard({
           timerActiveStageName={TIMER_STAGES[timerActiveStageIndex].name}
           onClose={() => setShowProjector(false)}
         />
+      )}
+
+      {showTeacherScript && (
+        <div className="fixed inset-0 z-50 bg-[#0D0D0D]/95 backdrop-blur-xs flex items-center justify-center p-4 md:p-6 select-none font-sans" id="teacher-script-modal">
+          <div className="bg-[#141414] border-2 border-[#C5A059] w-full max-w-5xl h-[85vh] flex flex-col justify-between text-white shadow-2xl relative">
+            
+            {/* Top Bar */}
+            <div className="bg-[#1A1A1A] px-6 py-4 border-b border-stone-800 flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="bg-[#C5A059] p-1.5 text-[#1A1A1A] rounded-none">
+                  <GraduationCap className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-serif text-sm md:text-lg font-black uppercase text-[#EBEAE4] tracking-wide">🎓 REYOU 9-Act Presentation Companion</h3>
+                  <p className="text-[9px] text-[#C5A059] font-mono uppercase tracking-wider block">Step-By-Step Classroom Pilot Script for Non-Financial Facilitators</p>
+                </div>
+              </div>
+              
+              <button
+                onClick={() => setShowTeacherScript(false)}
+                className="text-gray-400 hover:text-white font-mono text-xs border border-stone-800 hover:border-gray-500 px-3 py-1.5 cursor-pointer bg-transparent transition-all"
+              >
+                CLOSE [ESC]
+              </button>
+            </div>
+
+            {/* Main Workspace split */}
+            <div className="flex-1 flex overflow-hidden">
+              
+              {/* Left Timeline Panel */}
+              <div className="w-68 border-r border-[#262626] p-4 space-y-2 overflow-y-auto bg-[#111] shrink-0">
+                <span className="text-[8px] font-mono uppercase tracking-widest text-gray-500 block mb-3 font-bold">REYOU EXPERIENCE ACTS</span>
+                {[
+                  { title: "ACT 1: THE ARRIVAL", time: "00:00 - 05:00" },
+                  { title: "ACT 2: YOUR LIFE BEGINS", time: "05:00 - 15:00" },
+                  { title: "ACT 3: LIFE HAPPENS", time: "15:00 - 25:00" },
+                  { title: "ACT 4: PRESSURE ROUND", time: "25:00 - 35:00" },
+                  { title: "ACT 5: THE TRAP", time: "35:00 - 43:00" },
+                  { title: "ACT 6: THE OPPORTUNITY", time: "43:00 - 51:00" },
+                  { title: "ACT 7: THE BOARDROOM", time: "51:00 - 61:00" },
+                  { title: "ACT 8: THE REVEAL", time: "61:00 - 66:00" },
+                  { title: "ACT 9: THE LEGACY", time: "66:00 - 70:00" }
+                ].map((st, i) => {
+                  const active = scriptCurrentStage === i;
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => setScriptCurrentStage(i)}
+                      className={`w-full text-left p-3 border cursor-pointer transition-all flex flex-col gap-1 rounded-none ${
+                        active 
+                          ? 'bg-[#1D1A16] border-[#C5A059] text-[#C5A059]' 
+                          : 'bg-transparent border-transparent text-gray-400 hover:bg-[#1A1A1A] hover:text-white'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center leading-none">
+                        <span className="font-mono text-[8.5px] uppercase tracking-wider">{st.time}</span>
+                        {active && <span className="h-1.5 w-1.5 bg-[#C5A059] rounded-full animate-ping" />}
+                      </div>
+                      <span className="text-xs font-serif font-bold text-left">{st.title}</span>
+                    </button>
+                  );
+                })}
+
+                <div className="pt-4 border-t border-stone-850 mt-6 space-y-2 text-center text-stone-500">
+                  <div className="flex items-center justify-center gap-1 font-mono text-[8.5px]">
+                    <Clock className="w-3.5 h-3.5 text-[#C5A059]" />
+                    <span>60-70 MIN EXPERIENCE</span>
+                  </div>
+                  <p className="text-[9px] font-light leading-relaxed">Designed specifically to present to 12-year-old assemblies without dry finance jargon.</p>
+                </div>
+              </div>
+
+              {/* Right Content Panel */}
+              <div className="flex-1 p-6 overflow-y-auto space-y-6 bg-[#141414]">
+                
+                {/* Stage Title Banner */}
+                <div className="border-b border-stone-800 pb-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[9px] font-mono uppercase bg-[#C5A059]/10 text-[#C5A059] border border-[#C5A059]/30 px-2 py-0.5 rounded-none font-bold">
+                      ACTIVE PRESENTATION TRACKER Step {scriptCurrentStage + 1}
+                    </span>
+                    <span className="text-[#C5A059] font-mono text-[10px] uppercase font-black tracking-widest">
+                      {TEACHER_SCRIPT_STAGES[scriptCurrentStage].timeRange} MINUTES
+                    </span>
+                  </div>
+                  <h4 className="font-serif text-lg md:text-xl font-black text-[#EBEAE4] tracking-tight uppercase leading-none mt-2">
+                    {TEACHER_SCRIPT_STAGES[scriptCurrentStage].title}
+                  </h4>
+                </div>
+
+                {/* Grid blocks */}
+                <div className="grid md:grid-cols-2 gap-6 items-start">
+                  
+                  {/* Cues and Script */}
+                  <div className="space-y-4">
+                    
+                    {/* Visual Cue Alert */}
+                    <div className="bg-[#1D1B16] border-l-4 border-[#C5A059] p-4 font-sans space-y-1.5 rounded-none">
+                      <span className="text-[9px] font-mono font-black uppercase text-[#C5A059] tracking-wider block">👁️ CLASSROOM PROJECTOR CUES:</span>
+                      <p className="text-[11px] text-orange-100 font-light leading-normal">
+                        {TEACHER_SCRIPT_STAGES[scriptCurrentStage].visualCue}
+                      </p>
+                    </div>
+
+                    {/* Simple kids analogy */}
+                    <div className="bg-[#15181D] border-l-4 border-sky-400 p-4 font-sans space-y-1.5 rounded-none">
+                      <span className="text-[9px] font-mono font-black uppercase text-sky-400 tracking-wider block flex items-center gap-1">
+                        💡 12-YEAR-OLD ANALOGY (EASY-TO-UNDERSTAND):
+                      </span>
+                      <p className="text-[11px] text-sky-100 italic font-medium leading-normal font-serif">
+                        "{TEACHER_SCRIPT_STAGES[scriptCurrentStage].simpleAnalogy}"
+                      </p>
+                    </div>
+
+                    {/* Emotion Anchor & Golden Rules */}
+                    <div className="bg-[#1D1616] border-l-4 border-[#C55959] p-4 font-sans space-y-1.5 rounded-none">
+                      <span className="text-[9px] font-mono font-black uppercase text-[#C55959] tracking-wider block flex items-center gap-1.5">
+                        🎭 TARGET COHORT EMOTIONAL ANCHOR:
+                      </span>
+                      <p className="text-xs font-serif font-extrabold uppercase tracking-wide text-red-200">
+                        ✨ {TEACHER_SCRIPT_STAGES[scriptCurrentStage].emotion}
+                      </p>
+                    </div>
+
+                  </div>
+
+                  {/* Talking points and Checks */}
+                  <div className="space-y-4 font-sans text-xs">
+                    
+                    {/* Classroom checks checklist */}
+                    <div className="bg-[#1A1A1A] border border-stone-850 p-4 space-y-3 rounded-none">
+                      <span className="text-[9px] font-mono font-black uppercase text-gray-400 tracking-wider block">📋 WHAT THE FACILITATOR SHOULD CHECK:</span>
+                      <div className="space-y-2">
+                        {TEACHER_SCRIPT_STAGES[scriptCurrentStage].checklist.map((item, idx) => (
+                          <div key={idx} className="flex gap-2 items-start text-[10.5px] text-gray-300 font-light leading-snug">
+                            <span className="text-[#C5A059] font-mono font-extrabold select-none mt-0.5">•</span>
+                            <span>{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Golden Rule Checklist box */}
+                    {TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules && (
+                      <div className="bg-[#1A1A1A] border border-stone-850 p-4 space-y-3 rounded-none">
+                        <span className="text-[9px] font-mono font-black uppercase text-[#C5A059] tracking-wider block">🛡️ REYOU GOLDEN RULE IN FORCE:</span>
+                        <div className="grid grid-cols-2 gap-2 text-[9.5px] font-mono leading-tight border border-stone-850 p-1.5 bg-stone-950">
+                          <div className="bg-[#111] p-2 border border-stone-900 rounded-none">
+                            <span className="text-gray-500 block text-[8px] uppercase font-bold">1. GOAL</span>
+                            <span className="text-gray-300">{(TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules as any).goal}</span>
+                          </div>
+                          <div className="bg-[#111] p-2 border border-stone-900 rounded-none">
+                            <span className="text-gray-500 block text-[8px] uppercase font-bold">2. CONSTRAINT</span>
+                            <span className="text-gray-300">{(TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules as any).constraint}</span>
+                          </div>
+                          <div className="bg-[#111] p-2 border border-stone-900 rounded-none">
+                            <span className="text-gray-500 block text-[8px] uppercase font-bold">3. HIDDEN RISK</span>
+                            <span className="text-gray-300">{(TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules as any).hiddenRisk}</span>
+                          </div>
+                          <div className="bg-[#111] p-2 border border-stone-900 rounded-none">
+                            <span className="text-gray-500 block text-[8px] uppercase font-bold">4. DECISION</span>
+                            <span className="text-gray-300">{(TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules as any).decision}</span>
+                          </div>
+                          <div className="bg-[#111] p-2 border border-stone-900 rounded-none">
+                            <span className="text-gray-500 block text-[8px] uppercase font-bold">5. CONSEQUENCE</span>
+                            <span className="text-gray-300">{(TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules as any).consequence}</span>
+                          </div>
+                          <div className="bg-[#111] p-2 border border-stone-900 rounded-none">
+                            <span className="text-gray-500 block text-[8px] uppercase font-bold">6. NEW INFO</span>
+                            <span className="text-gray-300">{(TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules as any).newInfo}</span>
+                          </div>
+                          <div className="bg-[#111] p-2 border border-stone-900 rounded-none">
+                            <span className="text-gray-500 block text-[8px] uppercase font-bold">7. TEAM DEBATE</span>
+                            <span className="text-gray-300">{(TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules as any).teamDebate}</span>
+                          </div>
+                          <div className="bg-[#111] p-2 border border-stone-900 rounded-none">
+                            <span className="text-gray-500 block text-[8px] uppercase font-bold">8. REFLECTION</span>
+                            <span className="text-gray-300">{(TEACHER_SCRIPT_STAGES[scriptCurrentStage].goldenRules as any).reflection}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                  </div>
+
+                </div>
+
+                {/* Main Script Lines (Giant and legible from teacher's phone/tablet) */}
+                <div className="bg-stone-900 border border-[#C5A059]/10 p-5 space-y-3 rounded-none relative">
+                  <div className="absolute top-0 right-0 h-6 px-3 bg-stone-850 border-b border-l border-[#C5A059]/20 text-[#C5A059] text-[8px] font-mono uppercase tracking-widest flex items-center justify-center font-bold">
+                    Primary Speaking Script
+                  </div>
+
+                  <span className="text-[9px] font-mono font-black uppercase text-[#C5A059] tracking-wider block mb-2">🗣️ WORD-FOR-WORD PRESENTATION DIALOGUE:</span>
+                  
+                  <div className="space-y-3 font-serif italic text-gray-200 text-xs md:text-sm leading-relaxed max-w-4xl">
+                    {TEACHER_SCRIPT_STAGES[scriptCurrentStage].talkingPoints.map((para, pIdx) => (
+                      <p key={pIdx} className="font-light pl-4 border-l border-stone-800">
+                        "{para}"
+                      </p>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Navigation and System integration trigger helper */}
+                <div className="bg-[#1A1B1E] border border-[#2b303a] p-4 rounded-none flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs font-sans">
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-mono font-black uppercase text-sky-400 tracking-wider">⚡ QUICK-PILOT SHORTCUT ROUTER COMMAND:</span>
+                    <p className="text-[10.5px] text-gray-400 font-light">Bring the facilitator command center straight to the relevant system sub-controls with a single tap.</p>
+                  </div>
+                  
+                  <button
+                    onClick={() => {
+                      if (scriptCurrentStage === 0) {
+                        setActiveSubTab('roster');
+                        setSuccessMsg("AUTO-ROUTE: Switched to '2. APS Student Onboarding' system subtab to register pupil teams!");
+                      } else if (scriptCurrentStage >= 1 && scriptCurrentStage <= 5) {
+                        setActiveSubTab('console');
+                        setSuccessMsg("AUTO-ROUTE: Switched to '1. Pilot Command Center' to trigger stage and monitor simulations!");
+                      } else if (scriptCurrentStage === 6) {
+                        setActiveSubTab('observations');
+                        setSuccessMsg("AUTO-ROUTE: Switched to '3. Session Observation Logbook' to capture peer defense feedback!");
+                      } else {
+                        setActiveSubTab('reports');
+                        setSuccessMsg("AUTO-ROUTE: Switched to '4. Growth Report Engine' step-by-step to compile portfolios!");
+                      }
+                      setShowTeacherScript(false);
+                      setTimeout(() => setSuccessMsg(null), 8000);
+                    }}
+                    className="px-4 py-2 bg-stone-850 hover:bg-stone-800 text-sky-400 font-mono text-[9px] uppercase tracking-wider font-extrabold border border-stone-750 transition-all shrink-0 cursor-pointer"
+                  >
+                    🚀 Router Focus for Stage
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+            {/* Bottom Controls */}
+            <div className="bg-[#1A1A1A] px-6 py-4 border-t border-stone-800 flex justify-between items-center shrink-0">
+              <button
+                disabled={scriptCurrentStage === 0}
+                onClick={() => setScriptCurrentStage(prev => Math.max(0, prev - 1))}
+                className="px-4 py-2 bg-stone-850 text-gray-300 border border-stone-800 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-stone-800 hover:text-white font-mono text-xs uppercase tracking-wide cursor-pointer transition-all"
+              >
+                &larr; Previous Act
+              </button>
+              
+              <div className="font-mono text-xs text-gray-400">
+                COMPANION ACT: <strong className="text-[#C5A059]">{scriptCurrentStage + 1} / 9</strong>
+              </div>
+
+              <button
+                onClick={() => {
+                  if (scriptCurrentStage === 8) {
+                    setShowTeacherScript(false);
+                  } else {
+                    setScriptCurrentStage(prev => Math.min(8, prev + 1));
+                  }
+                }}
+                className="px-4 py-2 bg-[#C5A059] hover:bg-[#A58039] text-[#1A1A1A] font-mono text-xs uppercase tracking-wider font-black cursor-pointer transition-all border-none animate-pulse"
+              >
+                {scriptCurrentStage === 8 ? "Finish & Exit Script Guide" : "Next Act Script &rarr;"}
+              </button>
+            </div>
+
+          </div>
+        </div>
       )}
 
     </div>

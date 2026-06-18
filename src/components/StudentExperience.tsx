@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Team, StudentRole, WorkbookAnswers } from '../types';
-import { Info, ShieldCheck, FileText, CheckCircle2, AlertTriangle, BookOpen, Layers, Award, Save, ChevronRight, Lock, User, MessageSquare, Zap, Sparkles, TrendingUp, Hand, Check, Send, Terminal, Shield, AlertCircle, Users, GraduationCap, Printer, ArrowUpRight } from 'lucide-react';
+import { Team, StudentRole, WorkbookAnswers, ShowcasePortfolio } from '../types';
+import { Info, ShieldCheck, FileText, CheckCircle2, AlertTriangle, BookOpen, Layers, Award, Save, ChevronRight, Lock, User, MessageSquare, Zap, Sparkles, TrendingUp, Hand, Check, Send, Terminal, Shield, AlertCircle, Users, GraduationCap, Printer, ArrowUpRight, Brain, Briefcase, Trophy } from 'lucide-react';
 import { STUDENT_WORKBOOKS } from '../data/deliveryAssets';
 import { AIMemoryService } from '../services/aiMemoryService';
 import ReflectionIntelligenceConsole from './ReflectionIntelligenceConsole';
@@ -42,7 +42,205 @@ export default function StudentExperience({ teams, activeTeamId, onUpdateTeam, i
   const [selectedRoleInfo, setSelectedRoleInfo] = useState<StudentRole>('Team Lead');
   
   // Outer tabs: Roster or Workbook or Credentials or Collaboration Dashboard or Profile
-  const [activeTab, setActiveTab] = useState<'roster' | 'workbook' | 'credentials' | 'collaboration' | 'profile'>('profile');
+  const [activeTab, setActiveTab] = useState<'roster' | 'workbook' | 'credentials' | 'collaboration' | 'profile' | 'specialisms' | 'showcase'>('profile');
+
+  // Showcase Edit Draft States
+  const [isEditingShowcase, setIsEditingShowcase] = useState(false);
+  const [showcaseTitleDraft, setShowcaseTitleDraft] = useState('');
+  const [showcaseBioDraft, setShowcaseBioDraft] = useState('');
+  const [showcaseAspirationDraft, setShowcaseAspirationDraft] = useState('');
+  const [showcaseSkillsDraft, setShowcaseSkillsDraft] = useState<string[]>([]);
+  const [showcaseSummariesDraft, setShowcaseSummariesDraft] = useState<Record<string, { summary: string; rationale: string; skillsHighlighted: string[]; confidenceRating: number }>>({});
+
+  // Helper inside component to construct default portfolios based on team data
+  const createDefaultShowcase = (student: any, teamName: string): ShowcasePortfolio => {
+    const roleName = student?.role || 'Team Lead';
+    let bio = `As the ${roleName} of Cooperative ${teamName}, I led strategic thinking, evaluated market volatilities, and calibrated defensive frameworks.`;
+    let career = 'Financial Strategy, Corporate Auditing, and Risk Safeguarding.';
+    
+    // Attempt to pull direct insights from team's existing decisions
+    const hasEmergency = activeTeam.allocation.emergency > 0;
+    const hasScams = Object.keys(activeTeam.scamEvaluations).length > 0;
+    const hasWealth = activeTeam.wealthAllocation.mutualFunds >= 150000;
+
+    return {
+      narrativeTitle: `${student?.name}'s Experiential Capability Portfolio`,
+      professionalBio: bio,
+      careerAspiration: career,
+      featuredSkills: [
+        roleName === 'Risk Lead' ? 'Risk Safeguarding' : 'Strategic Governance', 
+        'Emergency Asset Weighting', 
+        'Team Consensus Building',
+        roleName === 'Strategy Lead' ? 'Ventures Margin Analysis' : 'Capital Buffering'
+      ],
+      projectSummaries: {
+        'sim1': {
+          summary: `Designed systemic financial structures exactly matching dynamic budget realities of ₹55,000 for ${teamName}.`,
+          rationale: hasEmergency ? `Prioritized creating a robust emergency reserve of ₹${activeTeam.allocation.emergency.toLocaleString()} to prevent interest trap locks.` : 'Prioritized creating emergency reserves to prevent predatory debt trapping.',
+          skillsHighlighted: ['Capital Buffering', 'Budget Calibration'],
+          confidenceRating: 4
+        },
+        'sim2': {
+          summary: 'Strategized immediate financial shielding under family crisis shock of unplanned surgical bills.',
+          rationale: 'Liquidated high-friction allocations while protecting high-impact long-term compounded investments.',
+          skillsHighlighted: ['Crisis Allocation', 'Resilience Modelling'],
+          confidenceRating: 5
+        },
+        'sim3': {
+          summary: 'Performed critical financial safety checks over high-yield investment programs and social-task traps.',
+          rationale: hasScams ? `Declined high-yield schemes by identifying lack of auditor transparency logs.` : 'Declined SEBI-exempt yield claims by identifying red-flags.',
+          skillsHighlighted: ['Scam Diagnostics', 'Financial Regulation Check'],
+          confidenceRating: 5
+        },
+        'sim4': {
+          summary: 'Formulated a comprehensive ₹10 Lakh wealth allocation strategy balancing equity growth and term security.',
+          rationale: hasWealth ? `Structured active insurance lines and broad mutual fund diversification index strategies with ₹${activeTeam.wealthAllocation.mutualFunds.toLocaleString()} mutual funds.` : 'Structured active insurance lines and broad mutual fund diversification index strategies.',
+          skillsHighlighted: ['Systemic Asset Allocation', 'Compound Interest Planning'],
+          confidenceRating: 4
+        },
+        'sim5': {
+          summary: 'Negotiated venture cap allocations and defended company pitches under boardroom investor review panels.',
+          rationale: 'Stood firm against highly diluting equity offerings to safeguard long-term brand equity reserves.',
+          skillsHighlighted: ['Venture Pitch Diligence', 'Negotiation Defense'],
+          confidenceRating: 5
+        }
+      },
+      isPublished: true
+    };
+  };
+
+  // Deep-sync draft values when student changes
+  React.useEffect(() => {
+    if (loggedStudent) {
+      const defaultValue = createDefaultShowcase(loggedStudent, activeTeam.name);
+      const studentShowcase = loggedStudent.showcase || defaultValue;
+      
+      setShowcaseTitleDraft(studentShowcase.narrativeTitle);
+      setShowcaseBioDraft(studentShowcase.professionalBio);
+      setShowcaseAspirationDraft(studentShowcase.careerAspiration);
+      setShowcaseSkillsDraft(studentShowcase.featuredSkills || []);
+      
+      // Merge current draft summaries
+      const defaultSummaries = defaultValue.projectSummaries;
+      const studentSummaries = studentShowcase.projectSummaries || {};
+      const mergedSummaries = { ...defaultSummaries, ...studentSummaries };
+      setShowcaseSummariesDraft(mergedSummaries);
+    }
+  }, [loggedStudent?.id, activeTeam.id]);
+
+  // Local Aux Simulation States
+  const [auxScenChoices, setAuxScenChoices] = useState<Record<string, 'A' | 'B' | 'C'>>(() => {
+    return JSON.parse(sessionStorage.getItem('reyou_logged_aux_choices') || '{}');
+  });
+  const [auxScenRationales, setAuxScenRationales] = useState<Record<string, string>>(() => {
+    return JSON.parse(sessionStorage.getItem('reyou_logged_aux_rationales') || '{}');
+  });
+
+  const handleSaveShowcase = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLocked) return;
+    if (!loggedStudent) return;
+
+    const showcaseData: ShowcasePortfolio = {
+      narrativeTitle: showcaseTitleDraft,
+      professionalBio: showcaseBioDraft,
+      careerAspiration: showcaseAspirationDraft,
+      featuredSkills: showcaseSkillsDraft,
+      projectSummaries: showcaseSummariesDraft,
+      isPublished: true
+    };
+
+    const updatedStudents = activeTeam.students.map(s => {
+      if (s.id === loggedStudent.id) {
+        return {
+          ...s,
+          showcase: showcaseData,
+          decisionsMade: (s.decisionsMade || 0) + 1,
+          engagementScore: Math.min(100, (s.engagementScore || 80) + 5)
+        };
+      }
+      return s;
+    });
+
+    onUpdateTeam({
+      ...activeTeam,
+      students: updatedStudents
+    });
+
+    setIsEditingShowcase(false);
+    setSaveStatus("Capability portfolio showcase saved and published live on the central ledger.");
+    setTimeout(() => setSaveStatus(null), 3050);
+  };
+
+  const handleAuxScenSubmit = (key: string, choice: 'A' | 'B' | 'C') => {
+    if (isLocked) return;
+    if (!loggedStudent) return;
+
+    const rat = auxScenRationales[key] || '';
+    if (!rat.trim()) {
+      alert("Please provide your team's structural justification narrative to secure the credential gate.");
+      return;
+    }
+
+    // Save local selection
+    const nextChoices = { ...auxScenChoices, [key]: choice };
+    setAuxScenChoices(nextChoices);
+    sessionStorage.setItem('reyou_logged_aux_choices', JSON.stringify(nextChoices));
+
+    // Register into reflections list of student profile
+    const updatedStudents = activeTeam.students.map(s => {
+      if (s.id === loggedStudent.id) {
+        const cleanReflections = (s.reflections || []).filter(r => r.simulationId !== `aux-${key}`);
+        
+        let label = key === 'crisis' ? 'Crisis Leadership: Flash Liquidity Run' : key === 'ethics' ? 'Ethical Study: Speculative Off-Book Bounty' : 'Consensus Arbitration: Solar Cooperatives Storage';
+        cleanReflections.push({
+          simulationId: `aux-${key}`,
+          question: `Advanced Module: ${label}. Choice: Option ${choice}`,
+          answer: `Rationale: ${rat}`,
+          timestamp: new Date().toISOString()
+        });
+
+        // Parse showcase summaries
+        const currentShowcase = s.showcase || createDefaultShowcase(s, activeTeam.name);
+        const summaries = { ...(currentShowcase.projectSummaries || {}) };
+        
+        const skillsMap: Record<string, string[]> = {
+          crisis: ['Crisis Liquidation', 'Reserve Sufficiency', 'Macro Liquidity'],
+          ethics: ['Ethical Transparency', 'Regulatory Obedience', 'Ponzi Risk Shield'],
+          grid: ['Stakeholder Arbitration', 'Sodium-Ion ESG Valuation', 'Microgrid Allocation']
+        };
+
+        summaries[`aux-${key}`] = {
+          summary: `Collaborated as ${s.role} to resolve high-stakes complex scenario '${label}' by electing Option ${choice}.`,
+          rationale: `Strategic Justification: ${rat}`,
+          skillsHighlighted: skillsMap[key] || ['Experiential Problem Solving'],
+          confidenceRating: 5
+        };
+
+        return {
+          ...s,
+          reflections: cleanReflections,
+          showcase: {
+            ...currentShowcase,
+            projectSummaries: summaries
+          },
+          decisionsMade: (s.decisionsMade || 0) + 1,
+          engagementScore: Math.min(100, (s.engagementScore || 80) + 8),
+          participationScore: Math.min(100, (s.participationScore || 80) + 8),
+          confidenceScore: Math.min(100, (s.confidenceScore || 75) + 6)
+        };
+      }
+      return s;
+    });
+
+    onUpdateTeam({
+      ...activeTeam,
+      students: updatedStudents
+    });
+
+    setSaveStatus(`Specialism scenario '${key.toUpperCase()}' resolved. Core stats boosted and published to portfolio.`);
+    setTimeout(() => setSaveStatus(null), 3500);
+  };
   
   // Student Collaboration Dashboard States
   const [collabChatInput, setCollabChatInput] = useState('');
@@ -735,6 +933,8 @@ export default function StudentExperience({ teams, activeTeamId, onUpdateTeam, i
           <div className="designer-tabs-container justify-center" role="tablist" aria-label="Student Dashboard Tabs">
             {[
               { id: 'profile', label: '👤 Student Profile & Progress', icon: User },
+              { id: 'specialisms', label: '🧠 Advanced Specialisms', icon: Brain },
+              { id: 'showcase', label: '💼 Capability Portfolio Showcase', icon: Briefcase },
               { id: 'workbook', label: '📁 Interactive Workbook', icon: BookOpen },
               { id: 'collaboration', label: '🤝 Collaboration Dashboard', icon: MessageSquare },
               { id: 'roster', label: '👥 Team Roster & Playbook', icon: Layers },
@@ -745,7 +945,7 @@ export default function StudentExperience({ teams, activeTeamId, onUpdateTeam, i
                 id={`btn-stud-tab-${tb.id}`}
                 onClick={() => setActiveTab(tb.id as any)}
                 onKeyDown={(e) => {
-                  const tabs = ['profile', 'workbook', 'collaboration', 'roster', 'credentials'];
+                  const tabs = ['profile', 'specialisms', 'showcase', 'workbook', 'collaboration', 'roster', 'credentials'];
                   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
                     e.preventDefault();
                     const nextIndex = (index + 1) % tabs.length;
@@ -1442,6 +1642,729 @@ export default function StudentExperience({ teams, activeTeamId, onUpdateTeam, i
             </div>
           </div>
 
+        </div>
+      )}
+
+      {/* ================= AREA 1A: ADVANCED RESEARCH EXPERENTIAL SPECIALISMS ================= */}
+      {activeTab === 'specialisms' && (
+        <div className="max-w-5xl mx-auto space-y-8 animate-fade-in font-sans">
+          
+          {/* Section Premium Header */}
+          <div className="bg-[#1A1A1A] text-white p-8 border-b-4 border-[#C5A059] relative overflow-hidden shadow-sm">
+            <div className="absolute right-0 bottom-0 opacity-5 transform translate-x-8 translate-y-8 pointer-events-none">
+              <Brain className="w-64 h-64 text-[#C5A059]" />
+            </div>
+            
+            <span className="text-[9px] font-mono tracking-widest text-[#C5A059] uppercase font-black bg-[#C5A059]/10 px-2 py-0.5 border border-[#C5A059]/30 rounded-none">OECD Aligned Core Framework</span>
+            <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-white mt-2 mb-3">
+              Advanced Experiential Specialisms
+            </h2>
+            <p className="text-gray-300 text-xs max-w-2xl font-light leading-relaxed">
+              These advanced modules expand standard financial capability bounds into critical leadership, ethics, and multi-stakeholder consensus. Complete these scenarios to secure prestigious "Special Project Honor badges" in your Career Showcase Portfolio.
+            </p>
+          </div>
+
+          <div className="pt-2">
+            <span className="text-[#A58039] font-mono uppercase text-[9px] font-black tracking-widest block mb-4">ACTIVE SPECIALISM MODULE CASES</span>
+            
+            <div className="space-y-8">
+              
+              {/* SPECIALISM 1: CRISIS LEADERSHIP */}
+              <div className="bg-white border-2 border-[#1A1A1A] p-6 relative" id="spec-crisis-box">
+                <div className="absolute top-0 right-0 h-6 px-3 bg-[#A58039] text-[#FFF] font-mono text-[8px] font-bold uppercase flex items-center justify-center">
+                  Crisis Leadership Case
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center gap-1.5 border-b border-gray-150 pb-2">
+                    <AlertCircle className="w-5 h-5 text-red-600 animate-pulse" />
+                    <h4 className="font-serif text-base font-bold text-brand-navy">Scenario A: The Flash Liquidity Crunch</h4>
+                  </div>
+                  
+                  <p className="text-[11.5px] text-gray-500 leading-relaxed font-light">
+                    Your student cooperative's local savings ledger is outstandinged at <span className="font-semibold text-brand-navy">₹10,000</span> for critical commercial server fees due tomorrow. Your capital is safely growing in compound bond index profiles but is locked behind a severe immediate liquidation early-exit penalty of <span className="font-bold text-red-700">₹1,500</span>. Conversely, a private unverified micro-creditor offers you an instant short-term line of ₹10,000 but sets compound interest rates at an extreme <span className="font-bold text-red-600">18% per month</span>. What is your strategic directive?
+                  </p>
+
+                  <div className="bg-[#FBFBFA] border border-gray-205 p-4 text-xs font-mono space-y-1">
+                    <div className="text-gray-400 text-[8.5px] uppercase font-black">LEADERSHIP RISK METRIC LOAD:</div>
+                    <div className="text-gray-600">Expected Outcome A: Penalty Absorption avoids Debt traps. Loss: ₹1,500 cash.</div>
+                    <div className="text-gray-600">Expected Outcome B: Instant Credit keeps bonds intact, but threatens massive compound liabilities.</div>
+                    <div className="text-gray-600">Expected Outcome C: Borrowing peer-to-peer preserves cash but dilutes founder autonomy by 10%.</div>
+                  </div>
+
+                  {/* Decision Selection Boxes */}
+                  <div className="grid md:grid-cols-3 gap-3 pt-2">
+                    {[
+                      { id: 'A', title: 'Option A: Penalty Liquidation', desc: 'Settle the ₹1,500 penalty fee immediately. Zero debt compounding.', outcome: 'High Risk Safeguarding, Minor Cash Deficit.' },
+                      { id: 'B', title: 'Option B: Emergency Micro-credit', desc: 'Secure the 18% compound loan. Keep mutual bonds compound active.', outcome: 'High Asset Volatility, Severe Debt Liabilities.' },
+                      { id: 'C', title: 'Option C: Peer Revenue-Share', desc: 'Settle via P2P capital swap in exchange for 10% future revenue.', outcome: 'Autonomy Dilution, Stable Cash Buffers.' }
+                    ].map(opt => {
+                      const selected = auxScenChoices['crisis'] === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          disabled={isLocked || !!auxScenChoices['crisis']}
+                          onClick={() => {
+                            const next = { ...auxScenChoices, crisis: opt.id as any };
+                            setAuxScenChoices(next);
+                          }}
+                          className={`text-left p-4 border rounded-none cursor-pointer transition-all ${
+                            selected 
+                              ? 'bg-amber-50/40 border-[#A58039] text-amber-950 font-semibold ring-1 ring-[#A58039]' 
+                              : 'bg-white border-gray-200 hover:border-gray-400 hover:bg-[#FDFDFD]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 font-bold text-xs">
+                            <span className={`h-4 w-4 rounded-full border flex items-center justify-center font-mono text-[9px] ${
+                              selected ? 'bg-[#A58039] border-[#A58039] text-white' : 'border-gray-400 bg-white'
+                            }`}>
+                              {opt.id}
+                            </span>
+                            <span>{opt.title}</span>
+                          </div>
+                          <p className="text-[10px] text-gray-500 font-light leading-relaxed mt-2">{opt.desc}</p>
+                          <div className="text-[8.5px] font-mono text-stone-500 mt-2 border-t border-gray-100 pt-1.5">
+                            OUTCOME: {opt.outcome}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Rationale Narrative Entry */}
+                  <div className="space-y-1.5 pt-2">
+                    <label className="block text-[9px] font-mono tracking-widest text-[#1A1A1A] uppercase font-black">
+                      Crisis Leadership Decision Justification Narrative
+                    </label>
+                    <textarea
+                      disabled={isLocked || !!auxScenChoices['crisis']}
+                      value={auxScenRationales['crisis'] || ''}
+                      onChange={(e) => setAuxScenRationales(prev => ({ ...prev, crisis: e.target.value }))}
+                      placeholder="Deconstruct your strategic rationale. Why does this path protect cooperative credibility under pressure? (Required to submit...)"
+                      rows={3}
+                      className="w-full bg-[#FCFCFB] p-3 text-xs outline-none border border-[#E5E5E0] focus:border-[#1A1A1A] rounded-none transition-all"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 pt-2 border-t border-gray-100">
+                    <span className="text-[9.5px] font-mono text-gray-400 uppercase italic">
+                      {!auxScenChoices['crisis'] ? 'Select an Option & Record Justification to submit.' : `✓ Settle Complete (Option ${auxScenChoices['crisis']} Cast)`}
+                    </span>
+                    {!auxScenChoices['crisis'] ? (
+                      <button
+                        onClick={() => handleAuxScenSubmit('crisis', auxScenChoices['crisis'] || 'A')}
+                        className="px-5 py-2 bg-[#1A1A1A] hover:bg-[#333] text-[#C5A059] font-mono text-[9.5px] uppercase font-extrabold tracking-widest border-none cursor-pointer"
+                      >
+                        File Consensus Settle
+                      </button>
+                    ) : (
+                      <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9.5px] font-mono font-bold px-3 py-1 mr-1 flex items-center gap-1.5">
+                        <Check className="w-3.5 h-3.5" /> SECURE INTEGRATED IN PORTFOLIO
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* SPECIALISM 2: ETHICAL DILEMMAS */}
+              <div className="bg-white border-2 border-[#1A1A1A] p-6 relative" id="spec-ethics-box">
+                <div className="absolute top-0 right-0 h-6 px-3 bg-[#A58039] text-[#FFF] font-mono text-[8px] font-bold uppercase flex items-center justify-center">
+                  Ethical Study Case
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center gap-1.5 border-b border-gray-150 pb-2">
+                    <ShieldCheck className="w-5 h-5 text-indigo-700" />
+                    <h4 className="font-serif text-base font-bold text-brand-navy">Scenario B: The Off-Book Speculative Bounty</h4>
+                  </div>
+                  
+                  <p className="text-[11.5px] text-gray-500 leading-relaxed font-light">
+                    During active auditing checklists, an elite land developer offers your team private property allocations at a steep <span className="font-semibold text-brand-navy">30% discount</span>, guaranteeing a clear profits premium. However, during risk audit reviews, you discover they are raising funds through high-yield social tasks traps (analogous to the task frauds evaluated in Simulation 3). They request that you omit checking their registry against the SEBI Scam Investigation compliance logs. Accepting boosts short-term cooperative dividends but compromises structural transparency. Do you proceed?
+                  </p>
+
+                  <div className="bg-[#FBFBFA] border border-gray-205 p-4 text-xs font-mono space-y-1">
+                    <div className="text-gray-400 text-[8.5px] uppercase font-black">REGULATORY TRADEOFF ANALYSIS:</div>
+                    <div className="text-gray-600">Expected Outcome A: Proceeds and locks corporate gains, but expose cooperative to regulatory shut-down.</div>
+                    <div className="text-gray-600">Expected Outcome B: Declines quietly, protecting assets but missing out on massive commercial profits.</div>
+                    <div className="text-gray-600">Expected Outcome C: Flags SEBI regulator. Promotes long-term market transparency at high transactional conflict.</div>
+                  </div>
+
+                  {/* Decision Selection Boxes */}
+                  <div className="grid md:grid-cols-3 gap-3 pt-2">
+                    {[
+                      { id: 'A', title: 'Option A: Accept Bounty Allocation', desc: 'Lock the 30% commercial discount property. Classify the transaction as private first-party interest.', outcome: 'High Asset Volatility, Severe Compliance Exposure.' },
+                      { id: 'B', title: 'Option B: Safe Silent Reject', desc: 'Bypass and decline the property. Keep group assets insulated.', outcome: 'Zero Yield Gains, Safe Integrity Audit.' },
+                      { id: 'C', title: 'Option C: formal Whistleblower report', desc: 'Reject the offer immediately and file an official SEBI/RBI report.', outcome: 'Aesthetic Transparency Hero, Potential Partner Friction.' }
+                    ].map(opt => {
+                      const selected = auxScenChoices['ethics'] === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          disabled={isLocked || !!auxScenChoices['ethics']}
+                          onClick={() => {
+                            const next = { ...auxScenChoices, ethics: opt.id as any };
+                            setAuxScenChoices(next);
+                          }}
+                          className={`text-left p-4 border rounded-none cursor-pointer transition-all ${
+                            selected 
+                              ? 'bg-amber-50/40 border-[#A58039] text-amber-950 font-semibold ring-1 ring-[#A58039]' 
+                              : 'bg-white border-gray-200 hover:border-gray-400 hover:bg-[#FDFDFD]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 font-bold text-xs">
+                            <span className={`h-4 w-4 rounded-full border flex items-center justify-center font-mono text-[9px] ${
+                              selected ? 'bg-[#A58039] border-[#A58039] text-white' : 'border-gray-400 bg-white'
+                            }`}>
+                              {opt.id}
+                            </span>
+                            <span>{opt.title}</span>
+                          </div>
+                          <p className="text-[10px] text-gray-500 font-light leading-relaxed mt-2">{opt.desc}</p>
+                          <div className="text-[8.5px] font-mono text-stone-500 mt-2 border-t border-gray-100 pt-1.5">
+                            OUTCOME: {opt.outcome}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Rationale Narrative Entry */}
+                  <div className="space-y-1.5 pt-2">
+                    <label className="block text-[9px] font-mono tracking-widest text-[#1A1A1A] uppercase font-black">
+                      Ethical Stance Justification Narrative
+                    </label>
+                    <textarea
+                      disabled={isLocked || !!auxScenChoices['ethics']}
+                      value={auxScenRationales['ethics'] || ''}
+                      onChange={(e) => setAuxScenRationales(prev => ({ ...prev, ethics: e.target.value }))}
+                      placeholder="Detail your ethical framework. Why does your choice set a standard of corporate trust and leadership? (Required to submit...)"
+                      rows={3}
+                      className="w-full bg-[#FCFCFB] p-3 text-xs outline-none border border-[#E5E5E0] focus:border-[#1A1A1A] rounded-none transition-all"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 pt-2 border-t border-gray-100">
+                    <span className="text-[9.5px] font-mono text-gray-400 uppercase italic">
+                      {!auxScenChoices['ethics'] ? 'Select an Option & Record Justification to submit.' : `✓ Settle Complete (Option ${auxScenChoices['ethics']} Cast)`}
+                    </span>
+                    {!auxScenChoices['ethics'] ? (
+                      <button
+                        onClick={() => handleAuxScenSubmit('ethics', auxScenChoices['ethics'] || 'A')}
+                        className="px-5 py-2 bg-[#1A1A1A] hover:bg-[#333] text-[#C5A059] font-mono text-[9.5px] uppercase font-extrabold tracking-widest border-none cursor-pointer"
+                      >
+                        File Consensus Settle
+                      </button>
+                    ) : (
+                      <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9.5px] font-mono font-bold px-3 py-1 mr-1 flex items-center gap-1.5">
+                        <Check className="w-3.5 h-3.5" /> SECURE INTEGRATED IN PORTFOLIO
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* SPECIALISM 3: COLLABORATIVE PROBLEM-SOLVING */}
+              <div className="bg-white border-2 border-[#1A1A1A] p-6 relative" id="spec-grid-box">
+                <div className="absolute top-0 right-0 h-6 px-3 bg-[#A58039] text-[#FFF] font-mono text-[8px] font-bold uppercase flex items-center justify-center">
+                  Consensus Collaboration Case
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center gap-1.5 border-b border-gray-150 pb-2">
+                    <Users className="w-5 h-5 text-emerald-700" />
+                    <h4 className="font-serif text-base font-bold text-brand-navy">Scenario C: Cooperative Neighborhood Sodium-Ion Solar storage Grid</h4>
+                  </div>
+                  
+                  <p className="text-[11.5px] text-gray-500 leading-relaxed font-light">
+                    Your team is tasked as the regional development board to co-finance a localized green modular energy storage grid facility. Residents supply <span className="font-semibold text-brand-navy">30%</span> of the budget and demand absolute priority backup rights and low-cost residential tariffs. Commercial small shops supply <span className="font-bold text-brand-navy">50%</span> and demand maximum load priorities to run industrial machinery. The municipality funds <span className="font-bold text-gray-650">20%</span> and demands priority connections for emergency water pumps. How do you resolve this resource allocation lock-out?
+                  </p>
+
+                  <div className="bg-[#FBFBFA] border border-gray-205 p-4 text-xs font-mono space-y-1">
+                    <div className="text-gray-400 text-[8.5px] uppercase font-black">COMMUNITY ALLOCATION COMPROMISE:</div>
+                    <div className="text-gray-600">Expected Outcome A: Pure Proportional limits rights to low-income residents, creating deep local friction.</div>
+                    <div className="text-gray-600">Expected Outcome B: Prioritizes residents, prompting commercial shops to withdraw capital.</div>
+                    <div className="text-gray-600">Expected Outcome C: Commits 20% to public services, with a balanced 40/40 commercial/residential pool.</div>
+                  </div>
+
+                  {/* Decision Selection Boxes */}
+                  <div className="grid md:grid-cols-3 gap-3 pt-2">
+                    {[
+                      { id: 'A', title: 'Option A: Pure Funding Proportion', desc: 'Deduce priority strictly by co-funding (50% vendors / 30% residents).', outcome: 'Maximize Commercial Trust, High Local Protests.' },
+                      { id: 'B', title: 'Option B: Residential First Loop', desc: 'Reserve 70% backup capacity for residential societies during crises.', outcome: 'High Social Alignment, Risks Corporate Funding exit.' },
+                      { id: 'C', title: 'Option C: Arbitrated Common Pool', desc: 'Commit 40% vendors, 40% residents, and lock the municipal 20% for water pumps & public lighting.', outcome: 'Optimal Consensus Stance, Moderate Shared Trade-offs.' }
+                    ].map(opt => {
+                      const selected = auxScenChoices['grid'] === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          disabled={isLocked || !!auxScenChoices['grid']}
+                          onClick={() => {
+                            const next = { ...auxScenChoices, grid: opt.id as any };
+                            setAuxScenChoices(next);
+                          }}
+                          className={`text-left p-4 border rounded-none cursor-pointer transition-all ${
+                            selected 
+                              ? 'bg-amber-50/40 border-[#A58039] text-amber-950 font-semibold ring-1 ring-[#A58039]' 
+                              : 'bg-white border-gray-200 hover:border-gray-400 hover:bg-[#FDFDFD]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 font-bold text-xs">
+                            <span className={`h-4 w-4 rounded-full border flex items-center justify-center font-mono text-[9px] ${
+                              selected ? 'bg-[#A58039] border-[#A58039] text-white' : 'border-gray-400 bg-white'
+                            }`}>
+                              {opt.id}
+                            </span>
+                            <span>{opt.title}</span>
+                          </div>
+                          <p className="text-[10px] text-gray-500 font-light leading-relaxed mt-2">{opt.desc}</p>
+                          <div className="text-[8.5px] font-mono text-stone-500 mt-2 border-t border-gray-100 pt-1.5">
+                            OUTCOME: {opt.outcome}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Rationale Narrative Entry */}
+                  <div className="space-y-1.5 pt-2">
+                    <label className="block text-[9px] font-mono tracking-widest text-[#1A1A1A] uppercase font-black">
+                      Stakeholder Resolution Consensus Justification
+                    </label>
+                    <textarea
+                      disabled={isLocked || !!auxScenChoices['grid']}
+                      value={auxScenRationales['grid'] || ''}
+                      onChange={(e) => setAuxScenRationales(prev => ({ ...prev, grid: e.target.value }))}
+                      placeholder="Explain your balanced compromise. How did you align conflicting demands to achieve community consensus? (Required to submit...)"
+                      rows={3}
+                      className="w-full bg-[#FCFCFB] p-3 text-xs outline-none border border-[#E5E5E0] focus:border-[#1A1A1A] rounded-none transition-all"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 pt-2 border-t border-gray-100">
+                    <span className="text-[9.5px] font-mono text-gray-400 uppercase italic">
+                      {!auxScenChoices['grid'] ? 'Select an Option & Record Justification to submit.' : `✓ Settle Complete (Option ${auxScenChoices['grid']} Cast)`}
+                    </span>
+                    {!auxScenChoices['grid'] ? (
+                      <button
+                        onClick={() => handleAuxScenSubmit('grid', auxScenChoices['grid'] || 'A')}
+                        className="px-5 py-2 bg-[#1A1A1A] hover:bg-[#333] text-[#C5A059] font-mono text-[9.5px] uppercase font-extrabold tracking-widest border-none cursor-pointer"
+                      >
+                        File Consensus Settle
+                      </button>
+                    ) : (
+                      <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9.5px] font-mono font-bold px-3 py-1 mr-1 flex items-center gap-1.5">
+                        <Check className="w-3.5 h-3.5" /> SECURE INTEGRATED IN PORTFOLIO
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= AREA 1B: REAL-WORLD CAPABILITY PORTFOLIO SHOWCASE ================= */}
+      {activeTab === 'showcase' && (
+        <div className="max-w-5xl mx-auto space-y-8 animate-fade-in font-sans" id="showcase-hub-container">
+          
+          {/* Main Visual Header */}
+          <div className="bg-[#1A1A1A] text-white p-8 border-b-4 border-[#C5A059] flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative overflow-hidden shadow-sm">
+            <div className="absolute right-0 bottom-0 opacity-5 transform translate-x-12 translate-y-12 pointer-events-none">
+              <Briefcase className="w-80 h-80 text-[#C5A059]" />
+            </div>
+            
+            <div className="space-y-2 z-10">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 bg-[#C5A059]/20 text-[#C5A059] text-[9px] font-mono font-bold uppercase tracking-widest border border-[#C5A059]/40">Student Showcase Platform</span>
+                <span className="text-gray-400 font-mono text-[9px] uppercase">AUTHENTIC LEADERSHIP INDEX</span>
+              </div>
+              <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-white">
+                Real-World Capability Portfolio
+              </h2>
+              <p className="text-gray-300 text-xs max-w-2xl font-light leading-relaxed">
+                Construct and display of beautiful ledger of your simulation actions, crisis rationales, ethical decisions, and certified high-stakes competencies to differentiate your credentials to school boards, recruiters, and parents.
+              </p>
+            </div>
+
+            <div className="z-10 shrink-0 flex flex-col sm:flex-row gap-2">
+              <button
+                onClick={() => setIsEditingShowcase(!isEditingShowcase)}
+                className="px-4 py-2 bg-[#C5A059] hover:bg-[#A58039] text-[#1A1A1A] font-mono text-xs uppercase font-extrabold tracking-wider border-none transition-all cursor-pointer"
+              >
+                {isEditingShowcase ? '👁️ View Live Showcase' : '✏️ Draft Portfolio details'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-5 gap-8">
+            
+            {/* COLUMN 1: EDITING CONFIGURATOR */}
+            {isEditingShowcase ? (
+              <div className="md:col-span-2 bg-[#FCFCFA] p-6 border-2 border-[#1A1A1A] text-[#1A1A1A] space-y-5 animate-fade-in">
+                <div className="border-b border-gray-200 pb-3">
+                  <h3 className="font-serif text-md font-bold text-brand-navy flex items-center gap-1.5 font-black uppercase">
+                    ✏️ PORTFOLIO CUSTOMIZER
+                  </h3>
+                  <p className="text-[10px] text-gray-400">Personalize headlines, biographies, and project focus points.</p>
+                </div>
+
+                <form onSubmit={handleSaveShowcase} className="space-y-4 text-xs">
+                  
+                  <div className="space-y-1.5">
+                    <label className="block text-[8.5px] font-mono uppercase font-extrabold tracking-wider text-gray-500">Narrative Headline Title</label>
+                    <input
+                      required
+                      type="text"
+                      value={showcaseTitleDraft}
+                      onChange={(e) => setShowcaseTitleDraft(e.target.value)}
+                      className="w-full bg-[#FCFCFB] border border-[#E5E5E0] text-xs p-2.5 focus:outline-none focus:border-[#C5A059] rounded-none font-medium"
+                      placeholder="e.g. My Strategic Risk &amp; Capital Preservations Review"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-[8.5px] font-mono uppercase font-extrabold tracking-wider text-gray-500">Professional Bio-statement</label>
+                    <textarea
+                      required
+                      rows={4}
+                      value={showcaseBioDraft}
+                      onChange={(e) => setShowcaseBioDraft(e.target.value)}
+                      className="w-full bg-[#FCFCFB] border border-[#E5E5E0] text-xs p-2.5 focus:outline-none focus:border-[#C5A059] rounded-none font-light leading-relaxed"
+                      placeholder="Write your personal leadership description..."
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-[8.5px] font-mono uppercase font-extrabold tracking-wider text-gray-500">Career Aspirations</label>
+                    <input
+                      required
+                      type="text"
+                      value={showcaseAspirationDraft}
+                      onChange={(e) => setShowcaseAspirationDraft(e.target.value)}
+                      className="w-full bg-[#FCFCFB] border border-[#E5E5E0] text-xs p-2.5 focus:outline-none focus:border-[#C5A059] rounded-none"
+                      placeholder="e.g. Corporate auditor, Risk consultant, or actuarial specialist"
+                    />
+                  </div>
+
+                  {/* Skills Select Multi-Checkboxes */}
+                  <div className="space-y-2 pt-2 border-t border-gray-150">
+                    <label className="block text-[8.5px] font-mono uppercase font-extrabold tracking-wider text-gray-500">
+                      Featured Capabilities Tags (Select up to 4)
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                      {[
+                        'Capital Reserves Calibration',
+                        'Scam Pattern Detection',
+                        'Venture Due Diligence',
+                        'Crisis Asset Liquidation',
+                        'Stakeholder Arbitration',
+                        'Risk Shield Compliance',
+                        'Long-Term Compounding Plan',
+                        'Sovereign Battery Valuation'
+                      ].map(skill => {
+                        const checked = showcaseSkillsDraft.includes(skill);
+                        return (
+                          <label key={skill} className="flex items-center gap-1.5 p-1.5 bg-[#F9FAF8] border border-gray-150 cursor-pointer text-stone-700 hover:bg-stone-50">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => {
+                                if (checked) {
+                                  setShowcaseSkillsDraft(showcaseSkillsDraft.filter(s => s !== skill));
+                                } else {
+                                  if (showcaseSkillsDraft.length < 4) {
+                                    setShowcaseSkillsDraft([...showcaseSkillsDraft, skill]);
+                                  } else {
+                                    alert("Choose exactly up to 4 core competency seals to prevent resume noise.");
+                                  }
+                                }
+                              }}
+                              className="accent-[#C5A059]"
+                            />
+                            <span className="truncate leading-none text-[9.5px] font-medium">{skill}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Auto Synthesizers */}
+                  <div className="bg-[#1A1A1A] text-white p-4 space-y-2 border-t border-gray-200">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-[#C5A059] animate-pulse" />
+                      <span className="font-mono text-[9px] font-extrabold tracking-wider text-[#C5A059] uppercase">REYOU TRANSCRIPT SYNTHESIZER</span>
+                    </div>
+                    <p className="text-[10px] text-gray-400 font-light leading-relaxed">
+                      Automatically synthesize workbook logs, active allocations, and roleplay actions into polished academic copy.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const defaultValue = createDefaultShowcase(loggedStudent, activeTeam.name);
+                        setShowcaseTitleDraft(defaultValue.narrativeTitle);
+                        setShowcaseBioDraft(defaultValue.professionalBio);
+                        setShowcaseAspirationDraft(defaultValue.careerAspiration);
+                        setShowcaseSkillsDraft(defaultValue.featuredSkills);
+                        setShowcaseSummariesDraft(defaultValue.projectSummaries);
+                      }}
+                      className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-[#C5A059] text-[9.5px] uppercase font-mono tracking-wider w-full border border-[#C5A059]/30 cursor-pointer"
+                    >
+                      ✨ Auto-Build via Active Workbook
+                    </button>
+                  </div>
+
+                  <div className="pt-2 flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={isLocked}
+                      className="flex-1 py-2.5 bg-[#1A1A1A] hover:bg-[#333] text-[#C5A059] font-mono text-[10px] font-black uppercase tracking-widest cursor-pointer border-none"
+                    >
+                      💾 Synchronize Ledger
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingShowcase(false)}
+                      className="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 font-mono text-[10px] uppercase cursor-pointer border-none"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+
+                </form>
+              </div>
+            ) : null}
+
+            {/* COLUMN 2: THE ACTUAL PORTFOLIO SHEET */}
+            <div className={`${isEditingShowcase ? 'md:col-span-3' : 'md:col-span-5'} space-y-6 @media print:col-span-5`}>
+              
+              {/* Controls bar */}
+              <div className="no-print bg-[#FBFBFA] border border-[#E5E5E0] px-4 py-3 text-xs flex justify-between items-center gap-4">
+                <div className="flex items-center gap-1.5 font-mono text-gray-400 text-[10px]">
+                  <Printer className="w-3.5 h-3.5 text-[#C5A059]" />
+                  <span>Interactive Print Engine Active</span>
+                </div>
+                
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      window.print();
+                    }}
+                    className="px-3 py-1.5 bg-[#1A1A1A] text-white hover:bg-stone-800 font-mono text-[9px] uppercase tracking-widest font-extrabold cursor-pointer border-none"
+                  >
+                    🖨️ Export PDF / Print Portfolio
+                  </button>
+                  
+                  <button
+                    onClick={() => {
+                      const shareObj = {
+                        student: loggedStudent?.name,
+                        rollNum: loggedStudent?.rollNumber,
+                        role: loggedStudent?.role,
+                        skills: showcaseSkillsDraft,
+                        aspiration: showcaseAspirationDraft,
+                        summaries: showcaseSummariesDraft
+                      };
+                      navigator.clipboard.writeText(JSON.stringify(shareObj, null, 2));
+                      alert("Digital Ledger verification checksum string copied to clipboard! (You can paste this into spreadsheets or principal reviews)");
+                    }}
+                    className="px-3 py-1.5 bg-stone-150 hover:bg-stone-200 text-[#1A1A1A] font-mono text-[9px] uppercase border-none cursor-pointer"
+                  >
+                    🔗 Copy verification Checksum
+                  </button>
+                </div>
+              </div>
+
+              {/* LIVE DOCUMENT CANVAS */}
+              <div 
+                className="bg-white border-2 border-[#1A1A1A] p-8 md:p-12 relative shadow-lg print-shadow-none text-[#1A1A1A] font-serif overflow-hidden select-text border-double"
+                id="printable-portfolio-card"
+              >
+                {/* Vintage Double-Line Decorative Border */}
+                <div className="absolute top-2 left-2 right-2 bottom-2 border border-gray-200 pointer-events-none" />
+                
+                {/* Dynamic watermark certificate layer stamp */}
+                <div className="absolute -right-16 -top-16 opacity-[0.03] text-gray-900 pointer-events-none select-none">
+                  <Trophy className="w-72 h-72" />
+                </div>
+
+                {/* Ledger Header */}
+                <div className="border-b-2 border-[#1A1A1A] pb-6 flex flex-col md:flex-row justify-between items-start gap-4">
+                  <div>
+                    <span className="text-[9px] font-mono uppercase bg-zinc-900 text-white px-2 py-0.5 tracking-wider font-extrabold">
+                      REYOU FELLOW REGISTERED PORTFOLIO
+                    </span>
+                    <h2 className="text-xl md:text-3xl font-bold tracking-tight text-brand-navy mt-2 mb-1 uppercase font-black font-serif">
+                      {showcaseTitleDraft || `${loggedStudent?.name}'s Capability Portfolio`}
+                    </h2>
+                    <p className="text-[10px] font-mono text-[#C5A059] uppercase tracking-widest font-semibold italic">
+                      SECURED COHORT SYSTEM ID: {loggedStudent?.rollNumber || 'CANDIDATE-APS'}
+                    </p>
+                  </div>
+
+                  <div className="text-right font-mono text-[10px] space-y-1 min-w-[200px] border border-stone-200 p-3 bg-stone-50/40">
+                    <div className="text-[8.5px] uppercase font-black text-stone-400">INSTITUTION RECORD:</div>
+                    <div>CLASSROOM: <span className="font-bold">Active Co-op Group</span></div>
+                    <div>COHORT: <span className="font-bold">{activeTeam.name}</span></div>
+                    <div>ISSUED: <span className="font-bold">June 18, 2026</span></div>
+                  </div>
+                </div>
+
+                {/* Sub-Header Grid block */}
+                <div className="grid md:grid-cols-4 gap-6 py-6 border-b border-gray-150">
+                  
+                  {/* Student bio column */}
+                  <div className="md:col-span-3 space-y-3 font-sans">
+                    <span className="text-[9.5px] font-mono uppercase text-[#A58039] font-black tracking-widest block">
+                      I. PROFESSIONAL BIOGRAPHY SUMMARY
+                    </span>
+                    <p className="text-xs text-gray-700 leading-relaxed font-light italic font-serif">
+                      "{showcaseBioDraft || 'Constructing core analytical frameworks comparing long-term indexing against speculative outlays, maintaining active reserve compliance and due diligence controls.'}"
+                    </p>
+                    <div className="text-[11px] font-sans">
+                      <span className="font-bold text-gray-500 uppercase text-[9px] block">PRIMARY CAREER ASPIRATIONS:</span>
+                      <p className="font-bold mt-0.5 text-stone-900 border-l-2 border-[#C5A059] pl-2">{showcaseAspirationDraft || 'Financial audit controls, wealth planning, or microgrid allocation'}</p>
+                    </div>
+                  </div>
+
+                  {/* Verified stats column */}
+                  <div className="md:col-span-1 bg-[#FDFDFD] border border-stone-150 p-4 font-mono text-[10px] space-y-3 text-center">
+                    <span className="text-[8.5px] text-stone-400 block font-black uppercase tracking-wider">VERIFIED CAPABILITY INDEX</span>
+                    
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">XP SCORE:</span>
+                        <span className="font-bold text-[#A58039]">{(loggedStudent?.engagementScore || 80) + (loggedStudent?.participationScore || 80)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">CONFIDENCE:</span>
+                        <span className="font-bold text-stone-800">{loggedStudent?.confidenceScore || 75}%</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">ROLE VALUE:</span>
+                        <span className="font-bold text-stone-850 uppercase text-[9px]">{loggedStudent?.role || 'Team Lead'}</span>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-gray-150">
+                      <span className="text-[8.5px] bg-[#1A1A1A] text-white px-2 py-0.5 rounded-none font-bold block uppercase tracking-wider">
+                        PASS GATES
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Feature capability seals list */}
+                <div className="py-5 border-b border-gray-150">
+                  <span className="text-[9.5px] font-mono uppercase text-[#A58039] font-black tracking-widest block mb-3">
+                    II. CORE CAPABILITY ENDORSEMENTS
+                  </span>
+                  
+                  <div className="flex flex-wrap gap-2.5">
+                    {showcaseSkillsDraft.length === 0 ? (
+                      <span className="text-xs text-gray-400 italic">No custom capability tags pinned. Customize draft to seal core disciplines.</span>
+                    ) : (
+                      showcaseSkillsDraft.map(sk => (
+                        <span key={sk} className="bg-stone-50 border border-stone-300 font-mono text-[9px] px-2.5 py-1 text-slate-800 font-bold uppercase flex items-center gap-1">
+                          🛡️ {sk}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* FEATURED PROJECTS ACCORDION SHEET */}
+                <div className="py-6 space-y-6">
+                  <span className="text-[9.5px] font-mono uppercase text-[#A58039] font-black tracking-widest block">
+                    III. COHORT SIMULATION EXPERIENCES &amp; LEADERSHIP DECISION LOGS
+                  </span>
+
+                  <div className="space-y-6 font-sans text-xs">
+                    
+                    {[
+                      { key: 'sim1', title: 'Simulation 01: First Salary Allocation Challenge' },
+                      { key: 'sim2', title: 'Simulation 02: Life Happens Emergency Shock' },
+                      { key: 'sim3', title: 'Simulation 03: Scam Detection Diagnostics' },
+                      { key: 'sim4', title: 'Simulation 04: ₹10 Lakh Strategic Wealth Allocation' },
+                      { key: 'sim5', title: 'Simulation 05: Young Investor pitch Boardroom' }
+                    ].map(proj => {
+                      const summary = showcaseSummariesDraft[proj.key] || {
+                        summary: 'Designed structural financial systems matching dynamic cost flows.',
+                        rationale: 'Prioritized emergency parameters to protect cash balance reserves.',
+                        skillsHighlighted: ['Systemic Budgeting'],
+                        confidenceRating: 4
+                      };
+
+                      return (
+                        <div key={proj.key} className="border-l-2 border-stone-250 hover:border-[#C5A059] pl-4 py-1.5 space-y-2 transition-all">
+                          <div className="flex justify-between items-center bg-[#F9FAF8] px-3 py-1 border border-stone-150 rounded-none">
+                            <span className="font-serif font-bold text-brand-navy block text-[11.5px] uppercase tracking-wider">{proj.title}</span>
+                            <span className="text-yellow-600 font-mono text-[10px] block">
+                              {'★'.repeat(summary.confidenceRating || 4)}{'☆'.repeat(5 - (summary.confidenceRating || 4))}
+                            </span>
+                          </div>
+                          
+                          <div className="grid md:grid-cols-2 gap-4 text-[11px] font-light leading-relaxed">
+                            <div>
+                              <span className="font-bold text-gray-500 uppercase text-[8.5px] font-mono tracking-wider block">🎯 COOPERATIVE OUTCOME ANALYSIS:</span>
+                              <p className="text-gray-700 font-light mt-0.5">{summary.summary}</p>
+                            </div>
+                            <div>
+                              <span className="font-bold text-gray-500 uppercase text-[8.5px] font-mono tracking-wider block">🗣️ LEADERSHIP DECISION JUSTIFICATION:</span>
+                              <p className="text-gray-700 italic font-medium mt-0.5 font-serif">"{summary.rationale}"</p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {(summary.skillsHighlighted || []).map(tg => (
+                              <span key={tg} className="bg-stone-50 border border-gray-200 font-mono text-[8px] text-stone-500 px-1.5 py-0.5 leading-none rounded-none uppercase">
+                                {tg}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* AUXILIARY INCLUDED IN SHOWCASE */}
+                    {Object.entries(showcaseSummariesDraft)
+                      .filter(([k]) => k.startsWith('aux-'))
+                      .map(([key, val]) => {
+                        const summaryVal = val as any;
+                        let label = key === 'aux-crisis' ? 'Advanced Speciality: Crisis Leadership' : key === 'aux-ethics' ? 'Advanced Speciality: Ethical Studies' : 'Advanced Speciality: Stakeholder Arbitration';
+                        return (
+                          <div key={key} className="border-l-2 border-[#C5A059] pl-4 py-2 space-y-2 bg-[#FDFDFD]">
+                            <div className="flex justify-between items-center bg-amber-50/30 px-3 py-1 border border-amber-200 rounded-none">
+                              <span className="font-serif font-black text-[#A58039] block text-[11px] uppercase tracking-wider">🎗️ HONORS SPECIAL PROJECT: {label}</span>
+                              <span className="bg-[#A58039] text-[#FFF] text-[8px] font-mono px-1 pb-0.5 tracking-wider uppercase font-black leading-none">SEALED COMPLIANT</span>
+                            </div>
+                            
+                            <div className="grid md:grid-cols-2 gap-3 text-[11px] font-light leading-relaxed">
+                              <div>
+                                <span className="font-bold text-gray-500 uppercase text-[8.5px] font-mono tracking-wider block">COLLABORATIVE ACTION:</span>
+                                <p className="text-gray-700 leading-normal">{summaryVal.summary}</p>
+                              </div>
+                              <div>
+                                <span className="font-bold text-gray-500 uppercase text-[8.5px] font-mono tracking-wider block">CONSENSUS RATIO DEFENSE STATEMENT:</span>
+                                <p className="text-gray-700 italic font-medium font-serif mt-0.5">"{summaryVal.rationale}"</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                  </div>
+                </div>
+
+                <div className="border-t border-[#1A1A1A] pt-4 mt-8 flex justify-between items-center text-[9px] font-mono text-stone-400 uppercase font-bold">
+                  <span>REYOU OFFICIAL DIGITAL CREDENTIALLING REGISTER</span>
+                  <span>VERIFICATION CODE: [LDR-REYOU-2026-{loggedStudent?.rollNumber || 'CANDIDATE'}]</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
         </div>
       )}
 
